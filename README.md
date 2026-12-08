@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%2012%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![Version](https://img.shields.io/badge/Version-1.68.0-blue)](app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-1.68.1-blue)](app/build.gradle.kts)
 [![Docs](https://img.shields.io/badge/API%20Docs-Dokka%20V2-orange)](docs/api/index.html)
 [![License](https://img.shields.io/badge/License-Uso%20interno-lightgrey)](#licencia-y-uso)
 
@@ -17,11 +17,16 @@
 
 ## 📦 Descarga directa
 
-- [⬇️ Descargar APK firmado (release actual)](https://raw.githubusercontent.com/oscargines/SinCarnetAndroid/main/SinCarnet_V.1.68.0.apk)
+- [⬇️ Descargar último APK firmado publicado (v1.68.0)](https://raw.githubusercontent.com/oscargines/SinCarnetAndroid/main/SinCarnet_V.1.68.0.apk)
 
-> El binario distribuible publicado en el repositorio corresponde al artefacto firmado de la versión actual.
+> El último APK firmado disponible para descarga directa es la versión 1.68.0. La versión 1.68.1 se prepara para su distribución mediante Google Play.
 
 ## 🛠️ Cambios implementados (última actualización)
+
+### v1.68.1 - Corrección de inicio en compilaciones Release
+- Se corrigen en el manifiesto los nombres completos de `MainActivity` y `SinCarnetApplication` para que coincidan con el paquete real de las clases aunque el `namespace` de la aplicación sea distinto.
+- Se evita que R8 elimine las clases de entrada necesarias para iniciar la aplicación desde el AAB de Google Play.
+- Se incrementa `versionCode` a 10 para permitir la actualización en Google Play.
 
 ### v1.68.0 - Documentos complementarios y traspaso de diligencias por QR
 - Nuevo hub "Documentos Complementarios" en Toma de datos, con el Acta de Protección de Datos (plantilla `14acta_proteccion_datos.json`): impresión Zebra y PDF A4 con el formato común de diligencias.

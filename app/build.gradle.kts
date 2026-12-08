@@ -15,15 +15,17 @@ if (keystorePropertiesFile.exists()) {
 }
 
 android {
-    namespace = "com.oscar.sincarnet"
-    compileSdk = 35
+    namespace = "com.oscargines.sincarnet"
+    compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.oscar.sincarnet"
+        applicationId = "com.oscargines.sincarnet"
         minSdk = 31
-        targetSdk = 35
-        versionCode = 9
-        versionName = "1.68.0"
+        // Android 16 (API 36): requisito de Google Play para subir apps
+        // nuevas o actualizaciones desde el 31/08/2026.
+        targetSdk = 36
+        versionCode = 10
+        versionName = "1.68.1"
 
         // Mitigacion temporal Android 16KB page size:
         // evitamos empaquetar binarios x86/x86_64 (los que estan reportando
@@ -43,6 +45,19 @@ android {
                 keyAlias = keystoreProperties.getProperty("keyAlias")
                 keyPassword = keystoreProperties.getProperty("keyPassword")
             }
+            // Clave de subida (upload key) registrada en Play Console. Se usa
+            // sólo para el AAB (build type "play"). El APK de distribución
+            // directa sigue firmándose con "release", para que las
+            // instalaciones existentes puedan actualizarse sin desinstalar.
+            val playStoreFile = keystoreProperties.getProperty("play.storeFile")
+            if (playStoreFile != null) {
+                create("play") {
+                    storeFile = rootProject.file(playStoreFile)
+                    storePassword = keystoreProperties.getProperty("play.storePassword")
+                    keyAlias = keystoreProperties.getProperty("play.keyAlias")
+                    keyPassword = keystoreProperties.getProperty("play.keyPassword")
+                }
+            }
         }
     }
 
@@ -55,6 +70,16 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+        }
+        // Variante para Google Play: mismo código y ofuscación que "release",
+        // firmada con la clave de subida de Play Console. Genera el AAB con:
+        //   ./gradlew :app:bundlePlay
+        //   -> app/build/outputs/bundle/play/app-play.aab
+        create("play") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.findByName("play")
+            // Los módulos de biblioteca no tienen build type "play": usan "release".
+            matchingFallbacks += listOf("release")
         }
     }
     lint {

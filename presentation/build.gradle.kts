@@ -9,7 +9,7 @@ plugins {
 @Suppress("DEPRECATION")
 android {
     namespace = "com.oscar.sincarnet.presentation"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         minSdk = 31

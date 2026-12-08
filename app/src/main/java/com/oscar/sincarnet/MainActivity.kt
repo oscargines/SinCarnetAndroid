@@ -27,6 +27,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.content.FileProvider
 import androidx.navigation.compose.rememberNavController
+import com.oscargines.sincarnet.BuildConfig
+import com.oscargines.sincarnet.R
 import com.oscar.sincarnet.data.datasource.nfc.NfcTagRepository
 import com.oscar.sincarnet.navigation.NavGraph
 import com.oscar.sincarnet.nfc.LocalNfcReaderController
