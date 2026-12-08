@@ -2,6 +2,7 @@ package com.oscar.sincarnet
 
 import com.oscar.sincarnet.presentation.R
 
+import android.annotation.SuppressLint
 import android.app.TimePickerDialog
 import android.util.Log
 import androidx.compose.foundation.clickable  // ← IMPORTANTE
@@ -26,6 +27,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -33,7 +35,11 @@ import androidx.compose.material3.RadioButton  // ← IMPORTANTE
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.MyLocation
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -54,6 +60,7 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.navigation.NavHostController
 import java.util.Locale
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -64,6 +71,7 @@ import androidx.compose.ui.window.Dialog
 import com.oscar.sincarnet.data.repository.OcurrenciaDelitStorage
 import com.oscar.sincarnet.data.toStorage
 import com.oscar.sincarnet.domain.model.OcurrenciaDelitData
+import com.oscar.sincarnet.navigation.Route
 import com.oscar.sincarnet.ui.theme.SinCarnetTheme
 import java.text.Normalizer
 import java.time.Instant
@@ -82,17 +90,23 @@ private const val GEO_TAG = "OcurrenciaGeo"
  * Pantalla de captura de ocurrencia delictiva.
  *
  * Recoge carretera/PK, localidad, término municipal, fecha y hora de hechos;
- * además permite autocompletar ubicación con GPS cuando existe permiso.
+ * además permite autocompletar ubicación con GPS cuando existe permiso,
+ * y abre una pantalla completa de OpenStreetMap para georreferenciar un punto.
  *
  * @param modifier Modificador raíz
  * @param onBackClick Vuelve a la pantalla anterior
  * @param onPrintClick Abre flujo de impresión
+ * @param onPointSelected Informa al consumidor de los datos importados del mapa
+ *                        para persistirlos
+ * @param navController NavController usado para navegar a la pantalla de mapa
  */
 @Composable
 fun DatosOcurrenciaDelitScreen(
     modifier: Modifier = Modifier,
     onBackClick: () -> Unit = {},
-    onPrintClick: () -> Unit = {}
+    onPrintClick: () -> Unit = {},
+    onPointSelected: ((PuntoMapa) -> Unit)? = null,
+    navController: NavHostController? = null
 ) {
     val context = LocalContext.current
     val storage = OcurrenciaDelitStorage(context.toStorage("ocurrencia_delit_storage"))
@@ -105,6 +119,9 @@ fun DatosOcurrenciaDelitScreen(
     var terminoMunicipal by rememberSaveable { mutableStateOf(initialData.terminoMunicipal) }
     var fecha by rememberSaveable { mutableStateOf(initialData.fecha) }
     var hora by rememberSaveable { mutableStateOf(initialData.hora) }
+    // Calle y número importados desde el mapa (sin campo visible propio).
+    var calle by rememberSaveable { mutableStateOf(initialData.calle) }
+    var numero by rememberSaveable { mutableStateOf(initialData.numero) }
     // ← NUEVO: Variable de estado para el momento de información de derechos
     var derechosInformacionMomento by rememberSaveable {
         mutableStateOf(initialData.derechosInformacionMomento)
@@ -114,9 +131,45 @@ fun DatosOcurrenciaDelitScreen(
     var showGpsLoadingModal by rememberSaveable { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+    // Importa el punto elegido en el mapa al volver de MapaUbicacionScreen.
+    LaunchedEffect(navController) {
+        val entry = navController?.currentBackStackEntry ?: return@LaunchedEffect
+        entry.savedStateHandle.getStateFlow<String?>(ResultadoPuntoMapa.CLAVE, ResultadoPuntoMapa.LEIDO)
+            .collect { raw ->
+                if (raw.isNullOrEmpty()) return@collect
+                val punto = ResultadoPuntoMapa.desempaquetar(raw)
+                // Los datos que vengan vacíos no sustituyen a los ya escritos.
+                if (punto.carretera.isNotBlank()) carretera = punto.carretera
+                if (punto.pk.isNotBlank()) pk = punto.pk
+                if (punto.calle.isNotBlank()) calle = punto.calle
+                if (punto.numero.isNotBlank()) numero = punto.numero
+                if (punto.localidad.isNotBlank()) localidad = punto.localidad
+                if (punto.terminoMunicipal.isNotBlank()) terminoMunicipal = punto.terminoMunicipal
+                if (punto.provincia.isNotBlank()) provincia = punto.provincia
+                // Se informa con los valores efectivos de los campos para que lo
+                // persistido coincida con lo que muestra la pantalla.
+                onPointSelected?.invoke(
+                    PuntoMapa(
+                        carretera = carretera,
+                        pk = pk,
+                        calle = calle,
+                        numero = numero,
+                        localidad = localidad,
+                        terminoMunicipal = terminoMunicipal,
+                        provincia = provincia
+                    )
+                )
+                entry.savedStateHandle[ResultadoPuntoMapa.CLAVE] = ResultadoPuntoMapa.LEIDO
+            }
+    }
+
     // Obtiene la ubicación asumiendo que ya existe permiso
+    // @SuppressLint evita que lint marque como error `lastLocation` y
+    // `getCurrentLocation`: el permiso ACCESS_FINE_LOCATION se comprueba arriba
+    // en esta misma función, pero lint no lo asocia con esas llamadas.
+    @SuppressLint("MissingPermission")
     fun fetchAndFillLocationNoPermissionCheck() {
-        // Verificar permiso por seguridad (puede avisar al lint)
+        // Verificar permiso por seguridad
         val permission = Manifest.permission.ACCESS_FINE_LOCATION
         if (ContextCompat.checkSelfPermission(context, permission) !=
             android.content.pm.PackageManager.PERMISSION_GRANTED
@@ -317,9 +370,24 @@ fun DatosOcurrenciaDelitScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/ubicacion.png",
+                        Icon(
+                            imageVector = Icons.Outlined.MyLocation,
                             contentDescription = stringResource(R.string.ocurrencia_delit_select_location),
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
+                    // Botón "Obtener punto": abre el mapa OpenStreetMap
+                    IconButton(
+                        onClick = { navController?.navigate(Route.MapaUbicacion.route) },
+                        enabled = !showGpsLoadingModal,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .padding(top = 8.dp, start = 4.dp)
+                            .align(Alignment.Top)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Map,
+                            contentDescription = stringResource(R.string.ocurrencia_delit_select_point),
                             modifier = Modifier.fillMaxSize()
                         )
                     }
@@ -378,8 +446,8 @@ fun DatosOcurrenciaDelitScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/calendar.png",
+                        Icon(
+                            imageVector = CalendarMonthIcon,
                             contentDescription = stringResource(R.string.ocurrencia_delit_select_date),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -417,8 +485,8 @@ fun DatosOcurrenciaDelitScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/clock.png",
+                        Icon(
+                            imageVector = ScheduleIcon,
                             contentDescription = stringResource(R.string.ocurrencia_delit_select_time),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -486,7 +554,10 @@ fun DatosOcurrenciaDelitScreen(
                                 fecha = fecha,
                                 hora = hora,
                                 // ← NUEVO: Guardar el campo persistente
-                                derechosInformacionMomento = derechosInformacionMomento
+                                derechosInformacionMomento = derechosInformacionMomento,
+                                // Calle y número importados desde el mapa
+                                calle = calle,
+                                numero = numero
                             )
                         )
                         onBackClick()
@@ -511,6 +582,8 @@ fun DatosOcurrenciaDelitScreen(
                         terminoMunicipal = ""
                         fecha = ""
                         hora = ""
+                        calle = ""
+                        numero = ""
                         // ← NUEVO: Limpiar el campo
                         derechosInformacionMomento = ""
                     },

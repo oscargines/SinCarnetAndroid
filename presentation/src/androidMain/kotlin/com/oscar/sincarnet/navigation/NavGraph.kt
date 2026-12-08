@@ -24,6 +24,7 @@ import com.oscar.sincarnet.ActaTrasladoVehiculoFirmasScreen
 import com.oscar.sincarnet.ActaTrasladoVehiculoScreen
 import com.oscar.sincarnet.BluetoothPrinterScreen
 import com.oscar.sincarnet.CasesScreen
+import com.oscar.sincarnet.MapaUbicacionScreen
 import com.oscar.sincarnet.ColaboracionAlcoholScreen
 import com.oscar.sincarnet.ColaboracionAlcoholFirmasScreen
 import com.oscar.sincarnet.ActaTrasladoCentroSanitarioScreen
@@ -31,6 +32,8 @@ import com.oscar.sincarnet.ActaTrasladoCentroSanitarioFirmasScreen
 import com.oscar.sincarnet.ConsultaJuzgadosScreen
 import com.oscar.sincarnet.DatosActuantesScreen
 import com.oscar.sincarnet.DocumentosComplementariosScreen
+import com.oscar.sincarnet.DocumentosComplementariosAtestadoScreen
+import com.oscar.sincarnet.DerechosDatosPersonalesScreen
 import com.oscar.sincarnet.OficioCustodiaSangreScreen
 import com.oscar.sincarnet.OficioCustodiaSangreDocScreen
 import com.oscar.sincarnet.OficioCustodiaSangreFirmasScreen
@@ -39,6 +42,7 @@ import com.oscar.sincarnet.SolicitudCustodiaJuzgadoDocScreen
 import com.oscar.sincarnet.SolicitudCustodiaJuzgadoFirmasScreen
 import com.oscar.sincarnet.DatosJuzgadoAtestadoScreen
 import com.oscar.sincarnet.DatosOcurrenciaDelitScreen
+import com.oscar.sincarnet.ResultadoPuntoMapa
 import com.oscar.sincarnet.DatosPersonaInvestigadaScreen
 import com.oscar.sincarnet.DatosVehiculoScreen
 import com.oscar.sincarnet.DocumentScannerScreen
@@ -55,11 +59,13 @@ import com.oscar.sincarnet.ManifestacionScreen
 import com.oscar.sincarnet.presentation.R
 import com.oscar.sincarnet.SpecialCasesScreen
 import com.oscar.sincarnet.TomaDatosAtestadoScreen
+import com.oscar.sincarnet.TraspasoDiligenciasScreen
 import com.oscar.sincarnet.WithoutPermitScreen
 import com.oscar.sincarnet.data.pdf.SIGNER_INVESTIGATED
 import com.oscar.sincarnet.data.pdf.SIGNER_INSTRUCTOR
 import com.oscar.sincarnet.data.pdf.SIGNER_SECOND_DRIVER
 import com.oscar.sincarnet.data.pdf.SIGNER_SECRETARY
+import com.oscar.sincarnet.data.pdf.SIGNER_TRAMITADOR
 import com.oscar.sincarnet.data.pdf.ActaTrasladoVehiculoPdfGenerator
 import com.oscar.sincarnet.data.pdf.ActaTrasladoCentroSanitarioPdfGenerator
 import com.oscar.sincarnet.data.pdf.OficioCustodiaSangrePdfGenerator
@@ -67,6 +73,7 @@ import com.oscar.sincarnet.data.pdf.SolicitudCustodiaJuzgadoPdfGenerator
 import com.oscar.sincarnet.data.print.PrintSignatures
 import com.oscar.sincarnet.data.repository.ActaTrasladoVehiculoStorage
 import com.oscar.sincarnet.data.repository.ActaTrasladoCentroSanitarioStorage
+import com.oscar.sincarnet.data.repository.OcurrenciaDelitStorage
 import com.oscar.sincarnet.data.repository.OficioCustodiaSangreStorage
 import com.oscar.sincarnet.data.repository.SolicitudCustodiaJuzgadoStorage
 import com.oscar.sincarnet.data.toStorage
@@ -172,6 +179,54 @@ fun NavGraph(
                 onActaTrasladoSanitarioClick = { navController.navigate(Route.CentroSanitario.route) },
                 onOficioCustodiaSangreClick = { navController.navigate(Route.OficioCustodiaSangre.route) },
                 onSolicitudCustodiaJuzgadoClick = { navController.navigate(Route.SolicitudCustodiaJuzgado.route) }
+            )
+        }
+
+        composable(Route.DocumentosComplementariosAtestado.route) {
+            DocumentosComplementariosAtestadoScreen(
+                modifier = Modifier.fillMaxSize(),
+                onBackClick = { navController.popBackStack() },
+                onPrintClick = { navController.navigate(Route.BluetoothPrinter.route) },
+                onDerechosDatosPersonalesClick = {
+                    navController.navigate(Route.DerechosDatosPersonales.route)
+                },
+                onTraspasoDiligenciasClick = {
+                    navController.navigate(Route.TraspasoDiligencias.route)
+                }
+            )
+        }
+
+        composable(Route.DerechosDatosPersonales.route) {
+            DerechosDatosPersonalesScreen(
+                modifier = Modifier.fillMaxSize(),
+                onBackClick = { navController.popBackStack() },
+                onPrintClick = { navController.navigate(Route.BluetoothPrinter.route) },
+                onGeneratePdfClick = { viewModel.generateActaProteccionDatosPdf() },
+                printSignatures = PrintSignatures(
+                    instructor = uiState.signature.signaturesBySigner[SIGNER_INSTRUCTOR],
+                    secretary = uiState.signature.signaturesBySigner[SIGNER_SECRETARY],
+                    investigated = uiState.signature.signaturesBySigner[SIGNER_INVESTIGATED],
+                    instructorTip = uiState.actuantes.instructorTip,
+                    secretaryTip = uiState.actuantes.secretaryTip
+                )
+            )
+        }
+
+        composable(Route.TraspasoDiligencias.route) {
+            TraspasoDiligenciasScreen(
+                modifier = Modifier.fillMaxSize(),
+                onBackClick = { navController.popBackStack() },
+                onGenerateClick = { viewModel.generateTraspasoDiligenciasPdf() },
+                firmaInstructor = uiState.signature.signaturesBySigner[SIGNER_INSTRUCTOR],
+                firmaSecretario = uiState.signature.signaturesBySigner[SIGNER_SECRETARY],
+                instructorTip = uiState.actuantes.instructorTip,
+                secretaryTip = uiState.actuantes.secretaryTip,
+                unidadActuantes = uiState.actuantes.instructorUnit,
+                firmaTramitadorSesion = uiState.signature.signaturesBySigner[SIGNER_TRAMITADOR],
+                onFirmaTramitadorClick = {
+                    viewModel.onCurrentSignerKeyChange(SIGNER_TRAMITADOR)
+                    navController.navigate(Route.FirmaScreen.route)
+                }
             )
         }
 
@@ -641,6 +696,9 @@ fun NavGraph(
                 onGenerateCompleteAtestadoClick = {
                     navController.navigate(Route.GenerateCompleteAtestado.route)
                 },
+                onComplementaryDocsClick = {
+                    navController.navigate(Route.DocumentosComplementariosAtestado.route)
+                },
                 documentScanStatus = uiState.documentScanStatus,
                 printSignatures = PrintSignatures(
                     instructor = uiState.signature.signaturesBySigner[SIGNER_INSTRUCTOR],
@@ -653,10 +711,41 @@ fun NavGraph(
         }
 
         composable(Route.AtestadoOcurrenciaDelit.route) {
+            val context = LocalContext.current
             DatosOcurrenciaDelitScreen(
                 modifier = Modifier.fillMaxSize(),
                 onBackClick = { navController.popBackStack() },
-                onPrintClick = { navController.navigate(Route.BluetoothPrinter.route) }
+                onPrintClick = { navController.navigate(Route.BluetoothPrinter.route) },
+                navController = navController,
+                onPointSelected = { punto ->
+                    // Persiste los datos importados del mapa para el resto del atestado.
+                    val storage = OcurrenciaDelitStorage(context.toStorage("ocurrencia_delit_storage"))
+                    storage.saveCurrent(
+                        storage.loadCurrent().copy(
+                            carretera = punto.carretera,
+                            pk = punto.pk,
+                            calle = punto.calle,
+                            numero = punto.numero,
+                            localidad = punto.localidad,
+                            terminoMunicipal = punto.terminoMunicipal,
+                            provincia = punto.provincia
+                        )
+                    )
+                }
+            )
+        }
+
+        composable(Route.MapaUbicacion.route) {
+            MapaUbicacionScreen(
+                onBackClick = { navController.popBackStack() },
+                onPointSelected = { punto ->
+                    // Entrega el punto a la pantalla de datos a través de su
+                    // estado guardado y vuelve atrás.
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(ResultadoPuntoMapa.CLAVE, ResultadoPuntoMapa.empaquetar(punto))
+                    navController.popBackStack()
+                }
             )
         }
 
@@ -843,8 +932,10 @@ fun NavGraph(
                     SIGNER_SECRETARY -> stringResource(R.string.atestado_signature_secretary)
                     SIGNER_INVESTIGATED -> stringResource(R.string.atestado_signature_investigated)
                     SIGNER_SECOND_DRIVER -> stringResource(R.string.atestado_signature_second_driver)
+                    SIGNER_TRAMITADOR -> stringResource(R.string.traspaso_firma_tramitador)
                     else -> ""
                 },
+                allowEmptySave = uiState.signature.allowEmptySave,
                 onSignatureSaved = { bitmap ->
                     viewModel.onSignatureSaved(uiState.signature.currentSignerKey, bitmap)
                     navController.popBackStack()

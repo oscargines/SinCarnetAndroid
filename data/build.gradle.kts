@@ -77,6 +77,10 @@ kotlin {
             implementation("org.bouncycastle:bcprov-jdk15on:1.50")
             implementation("org.bouncycastle:bcpkix-jdk15on:1.50")
 
+            // QR (generar y leer) para el «Traspaso de Diligencias».
+            // Sólo ZXing Core: sin Google Play Services y sin conexión.
+            implementation("com.google.zxing:core:3.5.3")
+
             // CameraX (api para que las screens en :app puedan usar los tipos directamente)
             api("androidx.camera:camera-core:1.4.1")
             api("androidx.camera:camera-camera2:1.4.1")

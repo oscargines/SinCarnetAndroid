@@ -21,6 +21,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -277,8 +278,8 @@ fun ActaTrasladoCentroSanitarioScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/calendar.png",
+                        Icon(
+                            imageVector = CalendarMonthIcon,
                             contentDescription = stringResource(R.string.acta_traslado_select_date),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -314,8 +315,8 @@ fun ActaTrasladoCentroSanitarioScreen(
                                 .padding(top = 8.dp)
                                 .align(Alignment.Top)
                         ) {
-                            AssetImage(
-                                assetPath = "icons/rfid.png",
+                            Icon(
+                                imageVector = NfcReaderIcon,
                                 contentDescription = stringResource(R.string.can_button_content_description),
                                 modifier = Modifier.fillMaxSize()
                             )
@@ -390,8 +391,8 @@ fun ActaTrasladoCentroSanitarioScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/calendar.png",
+                        Icon(
+                            imageVector = CalendarMonthIcon,
                             contentDescription = stringResource(R.string.acta_traslado_select_date),
                             modifier = Modifier.fillMaxSize()
                         )

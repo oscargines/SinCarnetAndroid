@@ -41,6 +41,11 @@ import java.util.Locale
  * @property enteradoTexto Texto de la sección "Enterado"
  * @property onlyEnterado Si true, solo renderizar sección "Enterado" (omitir resto)
  * @property allowSecondDriver Si true, permitir especificar segundo conductor habilitado
+ * @property firmasTrasCuerpo Si true, las firmas de instructor y secretario van
+ *   tras el cuerpo y antes de la primera sección (traspaso de diligencias),
+ *   en vez de al final del documento
+ * @property firmaFinalTitulo Título del hueco de firma final centrada que se
+ *   dibuja después de todo el texto; vacío si no procede
  *
  * @see loadCitacionDocument Para cargar desde JSON
  * @see replaceCitacionPlaceholders Para completar los datos específicos del caso
@@ -55,7 +60,9 @@ data class CitacionDocument(
     val onlyEnterado: Boolean = false,
     val onlyInvestigatedSignature: Boolean = false,
     val omitInvestigatedSignature: Boolean = false,
-    val allowSecondDriver: Boolean = false
+    val allowSecondDriver: Boolean = false,
+    val firmasTrasCuerpo: Boolean = false,
+    val firmaFinalTitulo: String = ""
 )
 
 /**
@@ -287,6 +294,9 @@ fun loadCitacionDocument(context: Context, tipoJuicio: String): CitacionDocument
  * @param segundoConductorNombre Nombre del segundo conductor habilitado (opcional)
  * @param segundoConductorDocumento Documento del segundo conductor (opcional)
  * @param documentSequenceIndex Índice del documento en la secuencia (0-based) para desplazar hora
+ * @param extraPlaceholders Marcadores propios del llamador (sin corchetes),
+ *   p. ej. los datos del traspaso de diligencias. Se aplican al final y
+ *   prevalecen sobre cualquier otro reemplazo.
  * @return Texto con placeholders reemplazados
  *
  * @see loadCitacionDocument Para cargar el documento plantilla
@@ -305,7 +315,8 @@ internal fun replaceCitacionPlaceholders(
     inicioModalData: AtestadoInicioModalData = AtestadoInicioModalData(),
     segundoConductorNombre: String? = null,
     segundoConductorDocumento: String? = null,
-    documentSequenceIndex: Int = 0
+    documentSequenceIndex: Int = 0,
+    extraPlaceholders: Map<String, String> = emptyMap()
 ): String {
     var result = text
 
@@ -399,6 +410,9 @@ internal fun replaceCitacionPlaceholders(
     result = result.replace("[[norma]]", inicioModalData.norma, ignoreCase = true)
     result = result.replace("[[jefaturatrafico]]", inicioModalData.jefaturaProvincial, ignoreCase = true)
     result = result.replace("[[numeroexpediente]]", inicioModalData.numeroBoletin, ignoreCase = true)
+    // Número de atestado (campo «Número de diligencias» de Datos Juzgado),
+    // a diferencia de [[numeroexpediente]], que es el número de boletín.
+    result = result.replace("[[numerodiligencias]]", courtData.numeroDiligencias, ignoreCase = true)
     result = result.replace(
         "[[organismodestino]]",
         inicioModalData.jefaturaProvincial.takeIf { it.isNotBlank() }?.let {
@@ -611,6 +625,11 @@ internal fun replaceCitacionPlaceholders(
             }
         }
         if (replacement != null && replacement.isNotEmpty()) replacement else m.value
+    }
+
+    // Marcadores extra del llamador: al final, para que siempre prevalezcan.
+    extraPlaceholders.forEach { (clave, valor) ->
+        result = result.replace("[[$clave]]", valor, ignoreCase = true)
     }
 
     return result

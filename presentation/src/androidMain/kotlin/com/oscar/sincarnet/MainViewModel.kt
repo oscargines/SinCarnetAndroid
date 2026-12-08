@@ -3,12 +3,17 @@ package com.oscar.sincarnet
 import android.app.Application
 import android.util.Log
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.oscar.sincarnet.data.pdf.SIGNER_INVESTIGATED
-import com.oscar.sincarnet.data.pdf.SIGNER_INSTRUCTOR
 import com.oscar.sincarnet.data.pdf.SIGNER_SECOND_DRIVER
-import com.oscar.sincarnet.data.pdf.SIGNER_SECRETARY
+import com.oscar.sincarnet.data.pdf.SIGNER_TRAMITADOR
+import com.oscar.sincarnet.data.pdf.ACTA_PROTECCION_DATOS_PDF_FILE_NAME
+import com.oscar.sincarnet.data.pdf.PdfSignatureContent
+import com.oscar.sincarnet.data.pdf.PdfSignatureSlot
+import com.oscar.sincarnet.data.pdf.TRASPASO_DILIGENCIAS_PDF_FILE_NAME
 import com.oscar.sincarnet.data.pdf.generateAtestadoContinuousPdf
 import com.oscar.sincarnet.data.pdf.generateCompleteAtestadoFrontMatterPdf
 import com.oscar.sincarnet.data.pdf.getInstitutionalSealBitmap
@@ -24,10 +29,13 @@ import com.oscar.sincarnet.data.repository.ManifestacionStorage
 import com.oscar.sincarnet.data.repository.OcurrenciaDelitStorage
 import com.oscar.sincarnet.data.repository.PersonaInvestigadaStorage
 import com.oscar.sincarnet.data.repository.SealUnitStorage
+import com.oscar.sincarnet.data.repository.TraspasoDiligenciasStorage
+import com.oscar.sincarnet.data.repository.TraspasoQrStorage
 import com.oscar.sincarnet.data.repository.VehiculoStorage
 import com.oscar.sincarnet.domain.model.ActuantesData
 import com.oscar.sincarnet.domain.model.AtestadoInicioModalData
 import com.oscar.sincarnet.domain.model.PersonaInvestigadaData
+import com.oscar.sincarnet.domain.model.TraspasoDiligenciasData
 import com.oscar.sincarnet.domain.model.VehiculoData
 import com.oscar.sincarnet.domain.model.isJuicioRapido
 import com.oscar.sincarnet.presentation.R
@@ -43,6 +51,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.io.File
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * ViewModel principal de SinCarnet.
@@ -169,6 +180,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     // ═══════════════════════════════════════════════════════════════════════
 
     fun onSignatureSaved(key: String, bitmap: ImageBitmap) {
+        // La firma del instructor/tramitador del traspaso se guarda también en
+        // disco: debe persistir entre sesiones para poder pintarse en el PDF.
+        if (key == SIGNER_TRAMITADOR) {
+            runCatching {
+                TraspasoQrStorage(appContext).guardarFirmaTramitador(bitmap.asAndroidBitmap())
+            }.onFailure { error ->
+                Log.e("MainViewModel", "Error guardando firma del tramitador", error)
+            }
+        }
         _uiState.update {
             it.copy(
                 signature = it.signature.copy(
@@ -184,7 +204,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun onCurrentSignerKeyChange(key: String) {
-        _uiState.update { it.copy(signature = it.signature.copy(currentSignerKey = key)) }
+        _uiState.update {
+            it.copy(
+                signature = it.signature.copy(
+                    currentSignerKey = key,
+                    // El instructor/tramitador del traspaso no llega en el QR:
+                    // se permite guardar el hueco sin trazo para no bloquear.
+                    allowEmptySave = key == SIGNER_TRAMITADOR
+                )
+            )
+        }
     }
 
     fun onWantsToSignChange(value: Boolean) {
@@ -652,9 +681,93 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * Genera el PDF del acta de protección de datos y lo abre.
+     *
+     * Usa la plantilla 14 con lote propio y nombre de fichero propio para no
+     * sobrescribir el PDF del atestado completo.
+     */
+    fun generateActaProteccionDatosPdf() {
+        viewModelScope.launch {
+            runCatching {
+                withContext(Dispatchers.IO) { generateActaProteccionDatosDocument() }
+            }.onSuccess { result ->
+                _sideEffects.emit(MainSideEffect.OpenPdf(result.file))
+            }.onFailure { error ->
+                Log.e("MainViewModel", "Error generando acta de protección de datos", error)
+                _sideEffects.emit(MainSideEffect.ShowToast(R.string.acta_proteccion_datos_pdf_error))
+            }
+        }
+    }
+
+    /**
+     * Genera el PDF A4 del «Traspaso de Diligencias» y lo abre.
+     *
+     * Sólo lo genera el **receptor**, y únicamente después de haber leído el
+     * QR (los datos de cabecera y las firmas vienen de ahí). Se genera como
+     * PDF normal (no Zebra).
+     */
+    fun generateTraspasoDiligenciasPdf() {
+        viewModelScope.launch {
+            val data = TraspasoDiligenciasStorage(
+                appContext.toStorage("traspaso_diligencias_storage")
+            ).loadCurrent()
+            if (!data.qrLeido) {
+                _sideEffects.emit(MainSideEffect.ShowToast(R.string.traspaso_pdf_requires_qr))
+                return@launch
+            }
+            runCatching {
+                withContext(Dispatchers.IO) { generateTraspasoDiligenciasDocument(data) }
+            }.onSuccess { result ->
+                _sideEffects.emit(MainSideEffect.OpenPdf(result.file))
+            }.onFailure { error ->
+                Log.e("MainViewModel", "Error generando traspaso de diligencias", error)
+                _sideEffects.emit(MainSideEffect.ShowToast(R.string.traspaso_pdf_error))
+            }
+        }
+    }
+
     // ═══════════════════════════════════════════════════════════════════════
     // PRIVADOS
     // ═══════════════════════════════════════════════════════════════════════
+
+    /**
+     * Construye el PDF del acta de protección de datos en segundo plano.
+     *
+     * Sólo se pinta la firma del investigado (flag `onlyInvestigatedSignature`
+     * de la plantilla 14) y se escribe en un fichero propio.
+     */
+    private fun generateActaProteccionDatosDocument(): com.oscar.sincarnet.data.pdf.AtestadoPdfResult {
+        val state = _uiState.value
+        val courtData = JuzgadoAtestadoStorage(appContext.toStorage("juzgado_atestado_storage")).loadCurrent()
+        val personData = personaStorage.loadCurrent()
+        val ocurrenciaData = OcurrenciaDelitStorage(appContext.toStorage("ocurrencia_delit_storage")).loadCurrent()
+        val vehicleData = vehiculoStorage.loadCurrent()
+        val manifestacionData = manifestacionStorage.loadCurrent()
+        val inicioModalData = AtestadoInicioStorage(appContext.toStorage("atestado_inicio_storage")).loadCurrent()
+        val mappedSignatures = mapSignaturesForPdf(
+            signaturesBySigner = state.signature.signaturesBySigner,
+            investigatedWantsToSign = state.signature.wantsToSign,
+            investigatedNoSignText = appContext.getString(R.string.atestado_signature_no_desire)
+        )
+        return generateAtestadoContinuousPdf(
+            context = appContext,
+            courtData = courtData,
+            personData = personData,
+            ocurrenciaData = ocurrenciaData,
+            vehicleData = vehicleData,
+            manifestacionData = manifestacionData,
+            signatures = mappedSignatures,
+            investigatedNoSignText = appContext.getString(R.string.atestado_signature_no_desire),
+            instructorTip = state.actuantes.instructorTip,
+            secretaryTip = state.actuantes.secretaryTip,
+            instructorUnit = state.actuantes.instructorUnit,
+            inicioModalData = inicioModalData,
+            hasSecondDriver = false,
+            templateFileNames = listOf("14acta_proteccion_datos.json"),
+            outputFileName = ACTA_PROTECCION_DATOS_PDF_FILE_NAME
+        )
+    }
 
     private fun generateDocument(
         hasSecondDriver: Boolean,
@@ -721,6 +834,108 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             stampInstitutionalSeal = stampInstitutionalSeal,
             sealUnitText = sealUnitText
         )
+    }
+
+    /**
+     * Construye el PDF del traspaso de diligencias en segundo plano.
+     *
+     * Usa la plantilla común del atestado (`15diligencia_traspaso.json`), con
+     * el mismo formato que el resto de diligencias: cabecera con el número de
+     * atestado, cuerpo con los marcadores del formulario y bloque de firmas
+     * estándar (sólo instructor y secretario, sin el investigado).
+     *
+     * El número de atestado y las firmas/TIPs son los recibidos en el QR; las
+     * firmas están guardadas como PNG en `filesDir/traspaso/`.
+     */
+    private fun generateTraspasoDiligenciasDocument(
+        data: TraspasoDiligenciasData
+    ): com.oscar.sincarnet.data.pdf.AtestadoPdfResult {
+        val firmas = TraspasoQrStorage(appContext)
+        val courtData = JuzgadoAtestadoStorage(appContext.toStorage("juzgado_atestado_storage")).loadCurrent()
+        // En el receptor manda el número de atestado llegado en el QR.
+        val courtDataTraspaso = courtData.copy(
+            numeroDiligencias = data.atestadoNumero.ifBlank { courtData.numeroDiligencias }
+        )
+        val signatures = buildMap<PdfSignatureSlot, PdfSignatureContent<ImageBitmap>> {
+            firmas.cargarFirmaInstructor()?.asImageBitmap()?.let {
+                put(PdfSignatureSlot.INSTRUCTOR, PdfSignatureContent.Image(it))
+            }
+            firmas.cargarFirmaSecretario()?.asImageBitmap()?.let {
+                put(PdfSignatureSlot.SECRETARY, PdfSignatureContent.Image(it))
+            }
+        }
+        return generateAtestadoContinuousPdf(
+            context = appContext,
+            courtData = courtDataTraspaso,
+            personData = personaStorage.loadCurrent(),
+            ocurrenciaData = OcurrenciaDelitStorage(appContext.toStorage("ocurrencia_delit_storage")).loadCurrent(),
+            vehicleData = vehiculoStorage.loadCurrent(),
+            manifestacionData = manifestacionStorage.loadCurrent(),
+            signatures = signatures,
+            instructorTip = data.fuerza1Tip,
+            secretaryTip = data.fuerza2Tip,
+            instructorUnit = data.unidad,
+            hasSecondDriver = false,
+            templateFileNames = listOf("15diligencia_traspaso.json"),
+            outputFileName = TRASPASO_DILIGENCIAS_PDF_FILE_NAME,
+            extraPlaceholders = traspasoPlaceholders(data),
+            // Firma capturada en este dispositivo: se pinta al final, centrada.
+            firmaFinal = firmas.cargarFirmaTramitador()?.asImageBitmap()
+        )
+    }
+
+    /**
+     * Marcadores propios de la plantilla del traspaso: casillas ☐/☒ según el
+     * formulario y los datos que no existen en el resto de diligencias.
+     */
+    private fun traspasoPlaceholders(data: TraspasoDiligenciasData): Map<String, String> {
+        fun casilla(marcada: Boolean) = if (marcada) "☒" else "☐"
+        return mapOf(
+            "folio" to data.folioNumero.ifBlank { "________" },
+            "horaentrega" to data.entregaHora.ifBlank { "____" },
+            "fechaentrega" to fechaLarga(data.entregaFecha),
+            "unidad" to data.unidad.ifBlank { "____________" },
+            "numerofoliosentrega" to data.numeroFolios.ifBlank { "____" },
+            "anexo_companias" to casilla(data.anexoCitacionesCompaniasSeguro),
+            "anexo_titulares_vehiculos" to casilla(data.anexoCitacionesTitularesVehiculos),
+            "anexo_titulares_vias" to casilla(data.anexoCitacionesTitularesVias),
+            "anexo_antecedentes_gc" to casilla(data.anexoAntecedentesGuardiaCivil),
+            "anexo_antecedentes_jpt" to casilla(data.anexoAntecedentesJpt),
+            "anexo_extra1" to casilla(data.anexoExtra1.isNotBlank()),
+            "anexo_extra1_texto" to data.anexoExtra1,
+            "anexo_extra2" to casilla(data.anexoExtra2.isNotBlank()),
+            "anexo_extra2_texto" to data.anexoExtra2,
+            "entrega_sede" to casilla(data.entregaSedeJudicial),
+            "entrega_correo" to casilla(data.entregaCorreoElectronico),
+            "entrega_lexnet" to casilla(data.entregaLexnet),
+            "fiscal_provincia" to data.fiscalProvincia.ifBlank { "__________" },
+            "fiscal_sede" to casilla(data.fiscalSedeJudicial),
+            "fiscal_correo" to casilla(data.fiscalCorreoElectronico),
+            "fiscal_lexnet" to casilla(data.fiscalLexnet),
+            "cierre_lugar" to data.cierreLugar.ifBlank { "____________" },
+            "cierre_hora" to data.cierreHora.ifBlank { "____" },
+            "cierre_fecha" to fechaLarga(data.cierreFecha)
+        )
+    }
+
+    /**
+     * Convierte una fecha `dd-MM-yyyy` en «d de *mes* de yyyy».
+     *
+     * Si el valor no tiene ese formato se devuelve tal cual (y un guion
+     * largo si está vacío), para no romper el párrafo.
+     */
+    private fun fechaLarga(fecha: String): String {
+        val valor = fecha.trim()
+        if (valor.isEmpty()) return "____________"
+        return runCatching {
+            LocalDate.parse(valor, DateTimeFormatter.ofPattern("dd-MM-yyyy"))
+                .format(
+                    DateTimeFormatter.ofPattern(
+                        "d 'de' MMMM 'de' yyyy",
+                        Locale("es", "ES")
+                    )
+                )
+        }.getOrDefault(valor)
     }
 }
 

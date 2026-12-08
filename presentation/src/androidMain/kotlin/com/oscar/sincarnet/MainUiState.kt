@@ -61,11 +61,14 @@ data class AtestadoFormState(
  * @property signaturesBySigner Mapa de clave de firmante → bitmap.
  * @property currentSignerKey Quién está firmando actualmente.
  * @property wantsToSign Si el investigado desea firmar.
+ * @property allowEmptySave Si se puede guardar sin trazo (truco del
+ *   instructor/tramitador del traspaso, que no llega por QR)
  */
 data class SignatureState(
     val signaturesBySigner: Map<String, ImageBitmap> = emptyMap(),
     val currentSignerKey: String = "",
-    val wantsToSign: Boolean = true
+    val wantsToSign: Boolean = true,
+    val allowEmptySave: Boolean = false
 )
 
 /**

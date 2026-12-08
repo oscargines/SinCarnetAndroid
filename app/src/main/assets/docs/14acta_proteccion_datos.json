@@ -1,0 +1,71 @@
+{
+  "documento": {
+    "titulo": "ACTA DE INFORMACIÓN SOBRE PROTECCIÓN DE DATOS PERSONALES TRATADOS EN ATESTADOS POLICIALES",
+    "introduccion": "Atestado núm. [[numeroexpediente]]. Folio núm. ________. En [[lugar]], siendo las [[hora]] horas, del día [[fechacompleta]], se informa a D./Dña. [[nombrecompletoinvestigado]], constando en su declaración, se le informa de los siguientes derechos:",
+    "articulos": [
+      {
+        "id": "Ley Orgánica 7/2021",
+        "titulo": "Ley Orgánica 7/2021, de 26 de mayo, de protección de datos personales tratados para fines de prevención, detección, investigación y enjuiciamiento de infracciones penales y de ejecución de sanciones penales",
+        "articulos": [
+          {
+            "id": "Artículo 21",
+            "titulo": "Derecho de información del interesado",
+            "puntos": [
+              "1. El responsable del tratamiento pondrá a disposición del interesado, mediante medios adecuados y de forma concisa, inteligible y fácilmente accesible, utilizando un lenguaje claro y sencillo, al menos la siguiente información:",
+              "a) La identidad y los datos de contacto del responsable y, en su caso, del delegado de protección de datos.",
+              "b) Los fines del tratamiento a que se destinan los datos personales.",
+              "c) El derecho a presentar una reclamación ante la autoridad de protección de datos competente y los datos de contacto de la misma.",
+              "d) La existencia del derecho a solicitar del responsable del tratamiento el acceso, la rectificación o la supresión de los datos personales relativos al interesado, así como la limitación de su tratamiento.",
+              "2. Además de la información mencionada en el apartado anterior, el responsable del tratamiento proporcionará al interesado, en los casos en que proceda, la siguiente información adicional para permitir el ejercicio de sus derechos:",
+              "a) La base jurídica del tratamiento.",
+              "b) El plazo durante el cual se conservarán los datos personales o, cuando no sea posible, los criterios utilizados para determinar dicho plazo.",
+              "c) En su caso, las categorías de destinatarios de los datos personales, incluidos los establecidos en terceros países u organizaciones internacionales.",
+              "d) En caso necesario, más información, en particular cuando los datos personales se hayan recogido sin conocimiento del interesado."
+            ]
+          },
+          {
+            "id": "Artículo 22",
+            "titulo": "Derecho de acceso del interesado a sus datos personales",
+            "puntos": [
+              "1. El interesado tendrá derecho a obtener del responsable del tratamiento confirmación de si se están tratando o no datos personales que le conciernen. En caso de que se confirme el tratamiento, el interesado tendrá derecho a acceder a dichos datos personales, así como a la siguiente información:",
+              "a) Los fines y la base jurídica del tratamiento.",
+              "b) Las categorías de datos personales de que se trate.",
+              "c) Los destinatarios o las categorías de destinatarios a quienes hayan sido comunicados los datos personales, en particular, los destinatarios establecidos en Estados que no sean miembros de la Unión Europea u organizaciones internacionales.",
+              "d) El plazo de conservación de los datos personales, cuando sea posible, o, en caso contrario, los criterios utilizados para determinar dicho plazo.",
+              "e) La existencia del derecho a solicitar del responsable del tratamiento la rectificación o supresión de los datos personales relativos al interesado o la limitación de su tratamiento.",
+              "f) El derecho a presentar una reclamación ante la autoridad de protección de datos competente y los datos de contacto de la misma.",
+              "g) La comunicación de los datos personales objeto de tratamiento, así como cualquier información disponible sobre su origen, sin revelar la identidad de ninguna persona física, en especial en el caso de fuentes confidenciales.",
+              "2. Cuando el responsable trate una gran cantidad de información relativa al interesado y este ejercite su derecho de acceso sin especificar si se refiere a todos o a una parte de los datos, el responsable podrá requerir al interesado que concrete su solicitud en el plazo de diez días."
+            ]
+          },
+          {
+            "id": "Artículo 23",
+            "titulo": "Derechos de rectificación, supresión y limitación del tratamiento",
+            "puntos": [
+              "1. El interesado tendrá derecho a obtener sin dilaciones indebidas del responsable del tratamiento la rectificación de los datos personales inexactos que le conciernan. Teniendo en cuenta los fines del tratamiento, el interesado tendrá derecho a que se completen los datos personales que sean incompletos, inclusive mediante una declaración adicional.",
+              "2. El responsable del tratamiento suprimirá sin dilaciones indebidas los datos personales cuando su tratamiento infrinja lo dispuesto en los artículos 6, 11 o 13 de esta ley orgánica, o cuando los datos personales deban suprimirse en cumplimiento de una obligación legal a la que esté sujeto el responsable del tratamiento.",
+              "3. En lugar de proceder a la supresión, el responsable del tratamiento limitará el tratamiento cuando se dé alguna de las siguientes circunstancias: a) El interesado ponga en duda la exactitud de los datos personales y no pueda determinarse su exactitud o inexactitud. b) Los datos personales hayan de conservarse a efectos probatorios."
+            ]
+          },
+          {
+            "id": "Artículo 24",
+            "titulo": "Restricciones a los derechos de información, acceso, rectificación, supresión y limitación del tratamiento",
+            "puntos": [
+              "1. El responsable del tratamiento podrá aplazar, limitar u omitir la información a que se refiere el artículo 21.2, así como denegar total o parcialmente las solicitudes de ejercicio de los derechos contemplados en los artículos 22 y 23, siempre que dicha medida constituya una medida necesaria y proporcional en una sociedad democrática, teniendo debidamente en cuenta los derechos fundamentales y los intereses legítimos de la persona física afectada, para:",
+              "a) Evitar que se obstaculicen indagaciones, investigaciones o procedimientos judiciales.",
+              "b) Evitar que se cause perjuicio a la prevención, detección, investigación y enjuiciamiento de infracciones penales o a la ejecución de sanciones penales.",
+              "c) Proteger la seguridad pública.",
+              "d) Proteger la seguridad nacional.",
+              "e) Proteger los derechos y libertades de otras personas."
+            ]
+          }
+        ]
+      }
+    ],
+    "qr_url": null,
+    "observaciones": [
+      "Normativa aplicable exclusiva: Ley Orgánica 7/2021, de 26 de mayo.",
+      "El lugar, la hora, la fecha y el nombre del investigado figuran como marcadores dinámicos para cumplimentar en el atestado policial."
+    ]
+  }
+}

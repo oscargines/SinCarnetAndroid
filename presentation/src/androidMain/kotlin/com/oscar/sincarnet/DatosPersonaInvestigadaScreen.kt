@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -215,8 +216,8 @@ fun DatosPersonaInvestigadaScreen(
                         onClick = { nfcHelper?.startCanDialog() },
                         modifier = Modifier.size(65.dp).padding(top = 8.dp).align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/rfid.png",
+                        Icon(
+                            imageVector = NfcReaderIcon,
                             contentDescription = stringResource(R.string.can_button_content_description),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -238,7 +239,7 @@ fun DatosPersonaInvestigadaScreen(
                         supportingText = { Text(stringResource(R.string.person_data_birth_date_hint)) }
                     )
                     IconButton(onClick = { showBirthDatePicker = true }, modifier = Modifier.size(65.dp).padding(top = 8.dp).align(Alignment.Top)) {
-                        AssetImage(assetPath = "icons/calendar.png", contentDescription = stringResource(R.string.person_data_birth_date_select_action), modifier = Modifier.fillMaxSize())
+                        Icon(imageVector = CalendarMonthIcon, contentDescription = stringResource(R.string.person_data_birth_date_select_action), modifier = Modifier.fillMaxSize())
                     }
                 }
 

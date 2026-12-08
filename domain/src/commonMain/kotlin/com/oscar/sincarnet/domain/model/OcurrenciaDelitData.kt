@@ -8,5 +8,7 @@ data class OcurrenciaDelitData(
     val terminoMunicipal: String = "",
     val fecha: String = "",
     val hora: String = "",
-    val derechosInformacionMomento: String = ""
+    val derechosInformacionMomento: String = "",
+    val calle: String = "",
+    val numero: String = ""
 )

@@ -21,6 +21,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -392,7 +393,7 @@ fun ActaTrasladoVehiculoScreen(
                         },
                         modifier = Modifier.size(48.dp).padding(top = 8.dp).align(Alignment.Top)
                     ) {
-                        AssetImage(assetPath = "icons/clock.png", contentDescription = stringResource(R.string.acta_traslado_select_time), modifier = Modifier.fillMaxSize())
+                        Icon(imageVector = ScheduleIcon, contentDescription = stringResource(R.string.acta_traslado_select_time), modifier = Modifier.fillMaxSize())
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
@@ -409,7 +410,7 @@ fun ActaTrasladoVehiculoScreen(
                         onClick = { showInicioDatePicker = true },
                         modifier = Modifier.size(48.dp).padding(top = 8.dp).align(Alignment.Top)
                     ) {
-                        AssetImage(assetPath = "icons/calendar.png", contentDescription = stringResource(R.string.acta_traslado_select_date), modifier = Modifier.fillMaxSize())
+                        Icon(imageVector = CalendarMonthIcon, contentDescription = stringResource(R.string.acta_traslado_select_date), modifier = Modifier.fillMaxSize())
                     }
                 }
                 OutlinedTextField(value = finLugar, onValueChange = { finLugar = it.uppercase() }, label = { Text(stringResource(R.string.acta_traslado_fin_lugar)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -434,7 +435,7 @@ fun ActaTrasladoVehiculoScreen(
                         },
                         modifier = Modifier.size(48.dp).padding(top = 8.dp).align(Alignment.Top)
                     ) {
-                        AssetImage(assetPath = "icons/clock.png", contentDescription = stringResource(R.string.acta_traslado_select_time), modifier = Modifier.fillMaxSize())
+                        Icon(imageVector = ScheduleIcon, contentDescription = stringResource(R.string.acta_traslado_select_time), modifier = Modifier.fillMaxSize())
                     }
                 }
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
@@ -451,7 +452,7 @@ fun ActaTrasladoVehiculoScreen(
                         onClick = { showFinDatePicker = true },
                         modifier = Modifier.size(48.dp).padding(top = 8.dp).align(Alignment.Top)
                     ) {
-                        AssetImage(assetPath = "icons/calendar.png", contentDescription = stringResource(R.string.acta_traslado_select_date), modifier = Modifier.fillMaxSize())
+                        Icon(imageVector = CalendarMonthIcon, contentDescription = stringResource(R.string.acta_traslado_select_date), modifier = Modifier.fillMaxSize())
                     }
                 }
                 OutlinedTextField(value = unidadResponsable, onValueChange = { unidadResponsable = it.uppercase() }, label = { Text(stringResource(R.string.acta_traslado_unidad_responsable)) }, modifier = Modifier.fillMaxWidth(), singleLine = true)

@@ -23,6 +23,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -526,8 +527,8 @@ private fun VehicleDateRow(
                 .padding(top = 8.dp)
                 .align(Alignment.Top)
         ) {
-            AssetImage(
-                assetPath = "icons/calendar.png",
+            Icon(
+                imageVector = CalendarMonthIcon,
                 contentDescription = stringResource(R.string.vehicle_date_select),
                 modifier = Modifier.fillMaxSize()
             )

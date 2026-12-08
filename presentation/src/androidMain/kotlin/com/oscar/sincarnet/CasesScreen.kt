@@ -161,7 +161,7 @@ fun CasesScreen(
 
             AboutIconButton(
                 onClick = onAboutClick,
-                modifier = Modifier.size(64.dp)
+                modifier = Modifier.size(48.dp)
             )
         }
     }
@@ -172,6 +172,7 @@ fun CasesScreen(
  *
  * En modo preview usa un fallback a `ic_launcher_foreground` para evitar
  * dependencias de assets en tiempo de diseño.
+ * Tamaño fijo de 48 dp (tamaño táctil estándar de Material).
  */
 @Composable
 private fun AboutIconButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -199,7 +200,7 @@ private fun AboutIconButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
                 contentDescription = stringResource(R.string.about_icon_content_description),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(4.dp),
+                    .padding(8.dp),
                 contentScale = ContentScale.Fit
             )
         } else {
@@ -208,7 +209,7 @@ private fun AboutIconButton(onClick: () -> Unit, modifier: Modifier = Modifier) 
                 contentDescription = stringResource(R.string.about_icon_content_description),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(4.dp),
+                    .padding(8.dp),
                 contentScale = ContentScale.Fit
             )
         }

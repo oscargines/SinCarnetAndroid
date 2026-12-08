@@ -56,6 +56,8 @@ private const val SIGNATURE_DOT_RADIUS_PX = 3.5f
  *
  * @param modifier Modificador raíz
  * @param signerName Nombre/rol que se muestra en el título de firma
+ * @param allowEmptySave Si se puede guardar sin trazo (truco del
+ *   instructor/tramitador del traspaso, que no llega por QR)
  * @param onSignatureSaved Retorna la firma capturada
  * @param onCancel Cancela y vuelve sin guardar
  */
@@ -63,6 +65,7 @@ private const val SIGNATURE_DOT_RADIUS_PX = 3.5f
 fun FirmaManuscritaScreen(
     modifier: Modifier = Modifier,
     signerName: String = "",
+    allowEmptySave: Boolean = false,
     onSignatureSaved: (ImageBitmap) -> Unit = {},
     onCancel: () -> Unit = {}
 ) {
@@ -204,7 +207,7 @@ fun FirmaManuscritaScreen(
                         renderSignatureToBitmap(allPaths, canvasWidthPx, canvasHeightPx)
                     )
                 },
-                enabled = !isEmpty,
+                enabled = !isEmpty || allowEmptySave,
                 modifier = Modifier.weight(1f),
                 shape = MaterialTheme.shapes.medium,
                 colors = ButtonDefaults.buttonColors(

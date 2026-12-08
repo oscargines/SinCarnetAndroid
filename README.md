@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%2012%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![Version](https://img.shields.io/badge/Version-1.67.0-blue)](app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-1.68.0-blue)](app/build.gradle.kts)
 [![Docs](https://img.shields.io/badge/API%20Docs-Dokka%20V2-orange)](docs/api/index.html)
 [![License](https://img.shields.io/badge/License-Uso%20interno-lightgrey)](#licencia-y-uso)
 
@@ -17,11 +17,20 @@
 
 ## 📦 Descarga directa
 
-- [⬇️ Descargar APK firmado (release actual)](https://raw.githubusercontent.com/oscargines/SinCarnetAndroid/main/SinCarnet_V.1.67.0.apk)
+- [⬇️ Descargar APK firmado (release actual)](https://raw.githubusercontent.com/oscargines/SinCarnetAndroid/main/SinCarnet_V.1.68.0.apk)
 
 > El binario distribuible publicado en el repositorio corresponde al artefacto firmado de la versión actual.
 
 ## 🛠️ Cambios implementados (última actualización)
+
+### v1.68.0 - Documentos complementarios y traspaso de diligencias por QR
+- Nuevo hub "Documentos Complementarios" en Toma de datos, con el Acta de Protección de Datos (plantilla `14acta_proteccion_datos.json`): impresión Zebra y PDF A4 con el formato común de diligencias.
+- Nueva pantalla de "Traspaso de Diligencias" con flujo QR entre dos dispositivos (transmisor/receptor) sin conexión: un único QR con número de atestado, fecha, hora, unidad y las firmas del instructor y del secretario.
+- El PDF del traspaso se genera con la plantilla común (`15diligencia_traspaso.json`) y el mismo formato que el resto de diligencias: cabecera con el número de atestado (campo "Número de diligencias" de Datos Juzgado), casillas ☐/☒ de anexos y medios de envío, y bloque de firmas.
+- Firmas de instructor y secretario entre el cuerpo y la primera sección; nueva firma del instructor/tramitador capturada en el dispositivo, persistente entre sesiones y dibujada centrada al final del texto.
+- Nuevo marcador estándar `[[numerodiligencias]]` (número de atestado) en el motor de plantillas, frente a `[[numeroexpediente]]` (número de boletín).
+- Punto de ocurrencia georreferenciado sobre mapa (OpenStreetMap) con geocodificación inversa: calle/número, carretera/PK, localidad y término municipal.
+- Tests unitarios del códec QR del traspaso y del punto del mapa.
 
 ### v1.67.0 - Emparejamiento automático de impresoras y escáner CAN
 - El botón "Emparejar" de la pantalla de impresoras inicia el emparejamiento Bluetooth real (`createBond`).
@@ -292,7 +301,7 @@ SinCarnetAndroid/
 │       └── index.html
 ├── keystore/
 │   └── sincarnet-release.jks     # Keystore de firma release
-├── SinCarnet_V.1.67.0.apk        # APK firmado publicado para descarga directa
+├── SinCarnet_V.1.68.0.apk        # APK firmado publicado para descarga directa
 ├── build.gradle.kts              # Configuración raíz
 ├── settings.gradle.kts
 ├── gradle/
@@ -335,7 +344,7 @@ app/build/outputs/apk/release/app-release.apk
 Para distribución directa desde GitHub, el artefacto versionado publicado en la raíz del repositorio es:
 
 ```text
-SinCarnet_V.1.67.0.apk
+SinCarnet_V.1.68.0.apk
 ```
 
 > Es necesario que `keystore.properties` esté correctamente configurado con la ruta y credenciales del keystore antes de ejecutar el build de release.

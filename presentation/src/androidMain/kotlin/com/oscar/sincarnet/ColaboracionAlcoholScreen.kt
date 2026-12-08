@@ -42,6 +42,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -461,8 +462,8 @@ fun ColaboracionAlcoholScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/calendar.png",
+                        Icon(
+                            imageVector = CalendarMonthIcon,
                             contentDescription = stringResource(R.string.colaboracion_alcohol_select_date),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -501,8 +502,8 @@ fun ColaboracionAlcoholScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/clock.png",
+                        Icon(
+                            imageVector = ScheduleIcon,
                             contentDescription = stringResource(R.string.colaboracion_alcohol_select_time),
                             modifier = Modifier.fillMaxSize()
                         )
@@ -692,8 +693,8 @@ fun ColaboracionAlcoholScreen(
                                 .padding(top = 8.dp)
                                 .align(Alignment.Top)
                         ) {
-                            AssetImage(
-                                assetPath = "icons/rfid.png",
+                            Icon(
+                                imageVector = NfcReaderIcon,
                                 contentDescription = stringResource(R.string.can_button_content_description),
                                 modifier = Modifier.fillMaxSize()
                             )

@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.dp
  * @param onSignaturesClick Abre captura de firmas
  * @param onScanDocumentClick Abre escáner de documentos
  * @param onGenerateCompleteAtestadoClick Abre la generación del atestado completo
+ * @param onComplementaryDocsClick Abre el hub de documentos complementarios del atestado
  * @param printSignatures Estado elevado de firmas capturadas
  */
 @Composable
@@ -72,6 +73,7 @@ fun TomaDatosAtestadoScreen(
     onSignaturesClick: () -> Unit = {},
     onScanDocumentClick: () -> Unit = {},
     onGenerateCompleteAtestadoClick: () -> Unit = {},
+    onComplementaryDocsClick: () -> Unit = {},
     documentScanStatus: DocumentScanStatus = DocumentScanStatus.NO_COMPROBADO,
     // Firmas capturadas en FirmasAtestadoScreen (estado elevado en MainActivity)
     printSignatures: PrintSignatures? = null
@@ -238,6 +240,12 @@ fun TomaDatosAtestadoScreen(
                     containerColor = Color(0xFF00695C)
                 )
 
+                AtestadoActionButton(
+                    text = stringResource(R.string.atestado_complementary_docs),
+                    onClick = onComplementaryDocsClick,
+                    containerColor = Color(0xFF5D4037)
+                )
+
             }
         }
 
@@ -309,6 +317,7 @@ fun TomaDatosAtestadoScreenPreview() {
             onActingDataClick = {},
             onSignaturesClick = {},
             onScanDocumentClick = {},
+            onComplementaryDocsClick = {},
             printSignatures = null
         )
     }

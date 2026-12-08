@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.border
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +22,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
@@ -38,7 +38,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -169,14 +168,12 @@ fun GenerateCompleteAtestadoScreen(
             )
             IconButton(
                 onClick = { showHelpDialog = true },
-                modifier = Modifier
-                    .size(40.dp)
-                    .border(2.dp, Color.Red, CircleShape)
+                modifier = Modifier.size(40.dp)
             ) {
-                Text(
-                    "?",
-                    color = Color.Red,
-                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge
+                Icon(
+                    imageVector = HelpIcon,
+                    contentDescription = stringResource(R.string.generate_complete_atestado_help),
+                    tint = Color.Red
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))

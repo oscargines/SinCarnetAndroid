@@ -1208,6 +1208,145 @@ object DocumentPrinter {
         )
     }
 
+    // ═══════════════════════════════════════════════════════════════════════
+    // ACTA DE PROTECCIÓN DE DATOS (14acta_proteccion_datos.json)
+    // ═══════════════════════════════════════════════════════════════════════
+
+    /** Ruta del asset con la plantilla del acta de protección de datos. */
+    const val ACTA_PROTECCION_DATOS_ASSET = "docs/14acta_proteccion_datos.json"
+
+    /**
+     * Construye el mapa de placeholders usado por el acta de protección de datos.
+     *
+     * Sólo incluye los marcadores presentes en la plantilla 14:
+     * `[[numeroexpediente]]`, `[[lugar]]`, `[[hora]]`, `[[fechacompleta]]`
+     * y `[[nombrecompletoinvestigado]]`.
+     *
+     * @param context Contexto para leer los storages persistidos
+     * @return Mapa de placeholders resueltos
+     */
+    private fun buildActaProteccionDatosPlaceholders(context: Context): Map<String, String> {
+        val ocurrencia = OcurrenciaDelitStorage(context.toStorage("ocurrencia_delit_storage")).loadCurrent()
+        val investigado = PersonaInvestigadaStorage(context.toStorage("persona_investigada_storage")).loadCurrent()
+        val inicioData = AtestadoInicioStorage(context.toStorage("atestado_inicio_storage")).loadCurrent()
+        return mapOf(
+            "numeroexpediente" to inicioData.numeroBoletin,
+            "lugar" to buildLugar(ocurrencia),
+            "hora" to ocurrencia.hora,
+            "fechacompleta" to ocurrencia.fecha,
+            "nombrecompletoinvestigado" to buildNombreCompleto(investigado)
+        )
+    }
+
+    /**
+     * Construye el cuerpo impreso del acta de protección de datos.
+     *
+     * Estructura propia (no reutiliza [buildDiligenciaBody] para no alterar la
+     * salida de las diligencias existentes):
+     * 1. Introducción con los derechos del investigado.
+     * 2. Cada ley con sus artículos y puntos.
+     *
+     * Se omiten deliberadamente `observaciones` y `nota`, que son metadatos
+     * de plantilla y no deben aparecer en papel.
+     *
+     * @param doc JSONObject de "documento" de la plantilla 14
+     * @param ph Placeholders resueltos
+     * @return Cuerpo completo listo para la impresora
+     */
+    private fun buildActaProteccionDatosBody(doc: JSONObject, ph: Map<String, String>): String {
+        val sb = StringBuilder()
+
+        fun line(text: String) {
+            sb.appendLine(resolve(text, ph))
+        }
+
+        fun blank() {
+            sb.appendLine()
+        }
+
+        doc.optString("introduccion", "").takeIf { it.isNotBlank() }?.let {
+            line(it)
+            blank()
+        }
+
+        val leyes = doc.optJSONArray("articulos")
+        for (leyIndex in 0 until (leyes?.length() ?: 0)) {
+            val ley = leyes?.optJSONObject(leyIndex) ?: continue
+            ley.optString("titulo", "").takeIf { it.isNotBlank() }?.let {
+                line(it)
+                blank()
+            }
+            val articulos = ley.optJSONArray("articulos")
+            for (artIndex in 0 until (articulos?.length() ?: 0)) {
+                val articulo = articulos?.optJSONObject(artIndex) ?: continue
+                val id = articulo.optString("id", "").trim()
+                val titulo = articulo.optString("titulo", "").trim()
+                if (titulo.isNotBlank()) {
+                    line(if (id.isNotBlank()) "$id. $titulo" else titulo)
+                }
+                val puntos = articulo.optJSONArray("puntos")
+                for (puntoIndex in 0 until (puntos?.length() ?: 0)) {
+                    puntos?.optString(puntoIndex)?.takeIf { it.isNotBlank() }?.let { line(it) }
+                }
+                blank()
+            }
+        }
+
+        return sb.toString().trim()
+    }
+
+    /**
+     * Texto de vista previa del acta (título + introducción resueltos).
+     *
+     * Se usa en la pantalla de «Derechos Datos Personales» para que el usuario
+     * compruebe los datos antes de imprimir o generar el PDF.
+     *
+     * @param context Contexto para leer storages y el asset
+     * @return Título e introducción con los placeholders sustituidos
+     */
+    fun buildActaProteccionDatosPreview(context: Context): String {
+        val ph = buildActaProteccionDatosPlaceholders(context)
+        val doc = JSONObject(
+            context.assets.open(ACTA_PROTECCION_DATOS_ASSET).bufferedReader().readText()
+        ).getJSONObject("documento")
+        val titulo = resolve(doc.optString("titulo", ""), ph)
+        val introduccion = resolve(doc.optString("introduccion", ""), ph)
+        return listOf(titulo, introduccion).filter { it.isNotBlank() }.joinToString("\n\n")
+    }
+
+    /**
+     * Imprime el acta de protección de datos en la impresora Bluetooth indicada.
+     *
+     * La copia impresa incluye el bloque de firmas habitual de las diligencias
+     * (instructor, secretario e investigado) según [sigs].
+     *
+     * @param context Contexto
+     * @param mac Dirección MAC de la impresora
+     * @param sigs Firmas a imprimir en el pie
+     * @param sharedConn Conexión compartida opcional
+     */
+    suspend fun imprimirActaProteccionDatosSuspend(
+        context: Context,
+        mac: String,
+        sigs: PrintSignatures? = null,
+        sharedConn: Connection? = null
+    ) {
+        val placeholders = buildActaProteccionDatosPlaceholders(context)
+        val doc = JSONObject(
+            context.assets.open(ACTA_PROTECCION_DATOS_ASSET).bufferedReader().readText()
+        ).getJSONObject("documento")
+        val title = resolve(doc.optString("titulo", ""), placeholders)
+        val body = buildActaProteccionDatosBody(doc, placeholders)
+        printDocumentResolvedSuspend(
+            context,
+            mac,
+            title,
+            body,
+            sigs,
+            sharedConn = sharedConn
+        )
+    }
+
     suspend fun imprimirCitacionJuicioRapidoSuspend(
         context: android.content.Context,
         mac: String,

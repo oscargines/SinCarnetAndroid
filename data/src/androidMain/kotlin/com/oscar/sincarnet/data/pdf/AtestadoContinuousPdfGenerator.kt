@@ -37,6 +37,12 @@ import java.util.zip.ZipOutputStream
 
 private const val A4_WIDTH_PT = 595f
 private const val A4_HEIGHT_PT = 842f
+
+/** Nombre de fichero del PDF del acta de protección de datos (plantilla 14). */
+const val ACTA_PROTECCION_DATOS_PDF_FILE_NAME = "acta_proteccion_datos.pdf"
+
+/** Nombre del PDF propio del «Traspaso de Diligencias». */
+const val TRASPASO_DILIGENCIAS_PDF_FILE_NAME = "TraspasoDiligencias.pdf"
 private const val CONTENT_TOP_MM = 19f
 private const val BOTTOM_MARGIN_MM = 15f
 private const val MIN_SIGNATURE_SECTION_HEIGHT_PT = 170f
@@ -70,6 +76,13 @@ private data class AlignedLine(val text: String, val alignment: TextAlignment)
  *
  * Construye el lote de diligencias (inicio, derechos, letrado, manifestación,
  * inmovilización y citación) en un único PDF multipágina.
+ *
+ * @param templateFileNames Lote propio de plantillas. Si se indica, sustituye
+ *   al lote por defecto (útil para documentos sueltos, p. ej. el acta de
+ *   protección de datos). Por defecto null = lote completo de atestado.
+ * @param outputFileName Nombre del fichero de salida. Si se indica, evita
+ *   sobrescribir el PDF del atestado completo. Por defecto null = nombre
+ *   estándar derivado del número de diligencias.
  */
 fun generateAtestadoContinuousPdf(
     context: Context,
@@ -87,7 +100,11 @@ fun generateAtestadoContinuousPdf(
     inicioModalData: AtestadoInicioModalData = AtestadoInicioModalData(),
     includeCompleteDiligencias: Boolean = false,
     stampInstitutionalSeal: Boolean = false,
-    sealUnitText: String = ""
+    sealUnitText: String = "",
+    templateFileNames: List<String>? = null,
+    outputFileName: String? = null,
+    extraPlaceholders: Map<String, String> = emptyMap(),
+    firmaFinal: ImageBitmap? = null
 ): AtestadoPdfResult {
 
     val sealBitmap = if (stampInstitutionalSeal) getInstitutionalSealBitmap(context, sealUnitText) else null
@@ -121,16 +138,21 @@ fun generateAtestadoContinuousPdf(
         orderedDocuments += doc
         }
     }
-    appendTemplates(atestadoFilesBeforeCitation)
-    // Si courtData.tipoJuicio está vacío, inferir juicio rápido por fecha/hora disponibles
-    val tipoJuicioForTemplate = when {
-        courtData.tipoJuicio.isNotBlank() -> courtData.tipoJuicio
-        courtData.fechaJuicioRapido.isNotBlank() || courtData.horaJuicioRapido.isNotBlank() -> "rapido"
-        else -> ""
+    if (templateFileNames != null) {
+        // Lote propio (p. ej. acta de protección de datos): sólo las plantillas indicadas.
+        appendTemplates(templateFileNames)
+    } else {
+        appendTemplates(atestadoFilesBeforeCitation)
+        // Si courtData.tipoJuicio está vacío, inferir juicio rápido por fecha/hora disponibles
+        val tipoJuicioForTemplate = when {
+            courtData.tipoJuicio.isNotBlank() -> courtData.tipoJuicio
+            courtData.fechaJuicioRapido.isNotBlank() || courtData.horaJuicioRapido.isNotBlank() -> "rapido"
+            else -> ""
+        }
+        orderedDocuments += loadCitacionDocument(context, tipoJuicioForTemplate)
+        appendTemplates(atestadoFilesAfterCitation)
+        if (includeCompleteDiligencias) appendTemplates(completeAtestadoExtraFiles)
     }
-    orderedDocuments += loadCitacionDocument(context, tipoJuicioForTemplate)
-    appendTemplates(atestadoFilesAfterCitation)
-    if (includeCompleteDiligencias) appendTemplates(completeAtestadoExtraFiles)
 
     val calibriRegular = loadTypefaceFromAssets(context, "fonts/calibri-regular.ttf")
     val calibriBold = loadTypefaceFromAssets(context, "fonts/calibri-bold.ttf") ?: calibriRegular
@@ -189,7 +211,8 @@ fun generateAtestadoContinuousPdf(
             inicioModalData = inicioModalData,
             segundoConductorNombre = segundoConductorNombre,
             segundoConductorDocumento = segundoConductorDocumento,
-            documentSequenceIndex = documentIndex
+            documentSequenceIndex = documentIndex,
+            extraPlaceholders = extraPlaceholders
         )
 
         fun drawBlock(text: String, paint: Paint, lineHeight: Float, bottomSpacing: Float = 0f) {
@@ -238,6 +261,46 @@ fun generateAtestadoContinuousPdf(
 
         val body = replaceForDocument(document.cuerpoDescripcion)
         drawBlock(body, textPaint, 13f, 10f)
+
+        // Traspaso: las firmas de instructor y secretario se pintan entre el
+        // cuerpo y el contenido de la primera sección (como en el impreso).
+        if (document.firmasTrasCuerpo) {
+            if (pageState.cursorY + MIN_SIGNATURE_SECTION_HEIGHT_PT > maxContentY) {
+                if (sealBitmap != null && !pageSealed) drawSealBottomLeft(pageState.canvas, sealBitmap)
+                pdfDocument.finishPage(pageState.page)
+                pageState = startContinuousPage(
+                    pdfDocument = pdfDocument,
+                    context = context,
+                    pageNumber = pageNumber,
+                    courtData = courtData,
+                    textPaintSmall = textPaintSmall,
+                    boxPaint = boxPaint
+                )
+                pageSealed = false
+                pageNumber += 1
+            }
+            pageState.cursorY = drawCitacionSignatures(
+                canvas = pageState.canvas,
+                signatures = signatures,
+                startY = pageState.cursorY + 6f,
+                leftX = pageState.left,
+                rightX = pageState.right,
+                pageHeight = A4_HEIGHT_PT,
+                bottomMargin = mmToPt(BOTTOM_MARGIN_MM),
+                instructorTip = instructorTip,
+                secretaryTip = secretaryTip,
+                investigatedNoSignText = investigatedNoSignText,
+                textPaint = textPaint,
+                tipPaint = textPaintSmall,
+                hasSecondDriver = hasSecondDriver,
+                includeInvestigated = !document.omitInvestigatedSignature,
+                secondDriverName = if (segundoConductorNombre.isNotBlank() && segundoConductorDocumento.isNotBlank())
+                    "$segundoConductorNombre ($segundoConductorDocumento)"
+                else
+                    segundoConductorNombre,
+                allowSecondDriver = document.allowSecondDriver
+            )
+        }
 
         document.secciones.forEach { section ->
             val sectionTitle = replaceForDocument(section.titulo)
@@ -349,8 +412,21 @@ fun generateAtestadoContinuousPdf(
         // Loguear título del documento para depuración: queremos garantizar que
         // drawSoloInvestigadoSignature sólo se invoque para el documento correcto.
         android.util.Log.d("PDF_SIG", "Signing decision for document.titulo='${document.titulo.trim()}' hasSecondDriver=$hasSecondDriver")
-        // Si el documento fue marcado como 'onlyEnterado' (03letradogratis.json), solo dibujar la firma del investigado con el texto 'Enterado'
-        if (document.onlyEnterado) {
+        // Traspaso: las firmas de instructor y secretario ya se pintaron tras
+        // el cuerpo; al final sólo va la firma final centrada.
+        if (document.firmasTrasCuerpo) {
+            if (document.firmaFinalTitulo.isNotBlank()) {
+                pageState.cursorY = drawFirmaFinal(
+                    canvas = pageState.canvas,
+                    startY = pageState.cursorY + 6f,
+                    leftX = pageState.left,
+                    rightX = pageState.right,
+                    titulo = document.firmaFinalTitulo,
+                    firma = firmaFinal,
+                    titlePaint = headingPaint
+                )
+            }
+        } else if (document.onlyEnterado) {
             drawSoloInvestigadoSignature(
                 canvas = pageState.canvas,
                 signatures = signatures,
@@ -405,7 +481,8 @@ fun generateAtestadoContinuousPdf(
     }
 
     val directory = File(context.filesDir, "atestados").apply { mkdirs() }
-    val fileName = buildAtestadoPdfFileName(courtData.numeroDiligencias)
+    // Nombre propio opcional: evita sobrescribir el PDF del atestado completo.
+    val fileName = outputFileName ?: buildAtestadoPdfFileName(courtData.numeroDiligencias)
     val file = File(directory, fileName)
 
     FileOutputStream(file).use { output ->
@@ -1015,7 +1092,7 @@ private fun drawCitacionSignatures(
     secondDriverName: String = "",    // ← AÑADIR parámetro
     allowSecondDriver: Boolean = false, // ← nuevo: si el documento permite segundo conductor
     includeInvestigated: Boolean = true
-) {
+): Float {
     android.util.Log.d("PDF_SIG", "drawCitacionSignatures called: hasSecondDriver=$hasSecondDriver, secondDriverName='$secondDriverName'")
     signatures.forEach { (k, v) ->
         android.util.Log.d("PDF_SIG", "  slot=$k, type=${v.let { it::class.simpleName }}${if (v is PdfSignatureContent.Image) " id=${System.identityHashCode(v.value)}" else ""}")
@@ -1088,7 +1165,7 @@ private fun drawCitacionSignatures(
 
     cursorY = instructorRect.bottom + signatureGap
 
-    if (!includeInvestigated) return
+    if (!includeInvestigated) return cursorY
 
     // ← MODIFICAR: Fila 2 - Investigado y Segundo Conductor (si existe)
     if (effectiveHasSecondDriver) {
@@ -1151,6 +1228,9 @@ private fun drawCitacionSignatures(
             tipPaint = tipPaint
         )
     }
+
+    cursorY += bottomRowHeight + signatureGap
+    return cursorY
 }
 
 private fun drawSignatureBlock(
@@ -1206,6 +1286,52 @@ private fun drawSignatureBlock(
         val tipY = rect.bottom - 8f
         drawTextEmbedded(canvas, tipText, tipX, tipY, tipPaint)
     }
+}
+
+/**
+ * Dibuja la firma final centrada bajo todo el texto (traspaso: firma del
+ * instructor/tramitador). Si aún no hay firma se deja el hueco con la
+ * etiqueta, como en el impreso.
+ *
+ * @return Coordenada Y final tras el bloque.
+ */
+private fun drawFirmaFinal(
+    canvas: android.graphics.Canvas,
+    startY: Float,
+    leftX: Float,
+    rightX: Float,
+    titulo: String,
+    firma: ImageBitmap?,
+    titlePaint: Paint
+): Float {
+    val centerX = (leftX + rightX) / 2f
+    var cursorY = startY
+    val areaHeight = mmToPt(24f)
+
+    if (firma != null) {
+        val bitmap = firma.asAndroidBitmap()
+        val maxWidth = (rightX - leftX) * 0.55f
+        val maxHeight = areaHeight - mmToPt(4f)
+        val srcWidth = bitmap.width.toFloat().coerceAtLeast(1f)
+        val srcHeight = bitmap.height.toFloat().coerceAtLeast(1f)
+        val scale = minOf(maxWidth / srcWidth, maxHeight / srcHeight)
+        val drawWidth = srcWidth * scale
+        val drawHeight = srcHeight * scale
+        val dx = centerX - drawWidth / 2f
+        val dy = cursorY + (areaHeight - drawHeight) / 2f
+        canvas.drawBitmap(bitmap, null, RectF(dx, dy, dx + drawWidth, dy + drawHeight), null)
+    }
+    cursorY += areaHeight
+
+    val titleWidth = titlePaint.measureText(titulo)
+    canvas.drawText(
+        titulo,
+        centerX - titleWidth / 2f,
+        cursorY + titlePaint.textSize,
+        titlePaint
+    )
+    cursorY += titlePaint.textSize + mmToPt(6f)
+    return cursorY
 }
 
 /**
@@ -1410,6 +1536,77 @@ private fun loadAtestadoTemplateAsCitacion(
                 ),
                 cierre = root.optJSONObject("cierre")?.optString("descripcion", "").orEmpty(),
                 omitInvestigatedSignature = true
+            )
+        }
+
+        if (fileName == "14acta_proteccion_datos.json") {
+            // Acta de protección de datos: se compone a partir de "introduccion"
+            // y del arreglo "articulos" (leyes → artículos → puntos).
+            // Se ignoran "observaciones" y "nota": son metadatos de plantilla.
+            val secciones = buildList {
+                val leyes = root.optJSONArray("articulos")
+                for (leyIndex in 0 until (leyes?.length() ?: 0)) {
+                    val ley = leyes?.optJSONObject(leyIndex) ?: continue
+                    val lineas = mutableListOf<String>()
+                    val articulos = ley.optJSONArray("articulos")
+                    for (artIndex in 0 until (articulos?.length() ?: 0)) {
+                        val articulo = articulos?.optJSONObject(artIndex) ?: continue
+                        val id = articulo.optString("id", "").trim()
+                        val titulo = articulo.optString("titulo", "").trim()
+                        if (titulo.isNotBlank()) {
+                            lineas += if (id.isNotBlank()) "$id. $titulo" else titulo
+                        }
+                        val puntos = articulo.optJSONArray("puntos")
+                        for (puntoIndex in 0 until (puntos?.length() ?: 0)) {
+                            puntos?.optString(puntoIndex)?.takeIf { it.isNotBlank() }?.let { lineas += it }
+                        }
+                        lineas += ""
+                    }
+                    add(
+                        CitacionSeccion(
+                            titulo = ley.optString("titulo", ""),
+                            contenido = lineas.joinToString("\n").trimEnd()
+                        )
+                    )
+                }
+            }
+            return@runCatching CitacionDocument(
+                titulo = title,
+                cuerpoDescripcion = body,
+                secciones = secciones,
+                cierre = "",
+                // En el PDF sólo se recoge la firma del investigado.
+                onlyInvestigatedSignature = true
+            )
+        }
+
+        if (fileName == "15diligencia_traspaso.json") {
+            // Traspaso de diligencias: párrafo de entrega + bloques con casillas
+            // ☐/☒ cuyo estado viaja en los marcadores [[...]] del llamador.
+            // Sólo firman instructor y secretario (recibidos en el QR).
+            val secciones = buildList {
+                val arr = root.optJSONArray("secciones")
+                for (index in 0 until (arr?.length() ?: 0)) {
+                    val sec = arr?.optJSONObject(index) ?: continue
+                    val contenido = sec.optString("contenido", "")
+                    if (contenido.isNotBlank()) {
+                        add(CitacionSeccion(contenido = contenido))
+                    }
+                }
+            }
+            val cierreTexto = root.optJSONObject("cierre")?.let { cierre ->
+                cierre.optString("texto", "").ifBlank { cierre.optString("descripcion", "") }
+            }.orEmpty().ifBlank { root.optString("cierre", "") }
+            return@runCatching CitacionDocument(
+                titulo = title,
+                cuerpoDescripcion = body,
+                secciones = secciones,
+                cierre = cierreTexto,
+                omitInvestigatedSignature = true,
+                // El impreso pinta las firmas de fuerza actuante 1 y 2 justo
+                // después del párrafo de entrega, antes de los anexos.
+                firmasTrasCuerpo = true,
+                firmaFinalTitulo = root.optJSONObject("firma_final")?.optString("titulo", "").orEmpty()
             )
         }
 

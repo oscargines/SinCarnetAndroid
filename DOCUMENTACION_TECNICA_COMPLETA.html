@@ -1,0 +1,1383 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Documentación Técnica Completa - SinCarnet Android v1.31.00</title>
+    <style>
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      @media print {
+        body { font-size: 9pt; }
+        h1, h2, h3 { page-break-after: avoid; }
+        p, pre, ul, ol { page-break-inside: avoid; }
+        .no-print { display: none !important; }
+        a { color: inherit; text-decoration: none; }
+      }
+
+      body {
+        font-family: Calibri, 'Segoe UI', sans-serif;
+        font-size: 10pt; line-height: 1.6; color: #333;
+        background-color: #f9f9f9; padding: 20mm;
+        max-width: 210mm; margin: 0 auto;
+      }
+
+      .page-break { page-break-after: always; margin: 0; padding: 0; }
+
+      /* PORTADA */
+      .cover {
+        text-align: center; padding: 50mm 0 40mm;
+        border-bottom: 4px solid #1f4788; margin-bottom: 20mm;
+        background: linear-gradient(160deg,#eef2f7 0%,#fff 100%);
+      }
+      .cover .logo-area { margin-bottom: 12mm; font-size: 48pt; }
+      .cover h1 { font-size: 24pt; color: #1f4788; margin-bottom: 8mm; font-weight: bold; letter-spacing: 1pt; }
+      .cover .subtitle { font-size: 13pt; color: #555; margin-bottom: 16mm; }
+      .cover .badge { display:inline-block; background:#1f4788; color:white; padding:4pt 14pt; border-radius:20pt; font-size:10pt; margin-bottom:16mm; font-weight:bold; }
+      .cover .metadata { font-size:10pt; color:#666; line-height:2; }
+      .cover .metadata p { margin:3pt 0; }
+      .cover .metadata strong { color:#444; }
+
+      /* CABECERAS */
+      h1 { font-size:17pt; color:#1f4788; margin-top:14mm; margin-bottom:7mm; border-bottom:2px solid #1f4788; padding-bottom:3mm; font-weight:bold; }
+      h2 { font-size:12pt; color:#2c5aa0; margin-top:10mm; margin-bottom:5mm; padding-left:5mm; border-left:4px solid #2c5aa0; font-weight:bold; }
+      h3 { font-size:11pt; color:#3d6bb3; margin-top:7mm; margin-bottom:3mm; font-weight:bold; }
+      h4 { font-size:10pt; color:#555; margin-top:5mm; margin-bottom:2mm; font-weight:bold; }
+      p  { margin-bottom:3mm; text-align:justify; }
+
+      /* ÍNDICE */
+      .toc { page-break-after:always; background:#f0f4f8; padding:10mm; border-radius:4px; }
+      .toc h2 { color:#1f4788; border-color:#1f4788; margin-bottom:8mm; }
+      .toc ol { margin-left:8mm; font-size:10pt; }
+      .toc ol li { margin-bottom:2mm; line-height:1.4; }
+      .toc ol li ol { margin-left:8mm; margin-top:1mm; font-size:9.5pt; }
+
+      /* TABLAS */
+      table { width:100%; border-collapse:collapse; margin:6mm 0; font-size:9pt; }
+      table thead { background-color:#1f4788; color:white; }
+      table th { padding:5pt 8pt; text-align:left; font-weight:bold; border:1px solid #ccc; }
+      table td { padding:4pt 8pt; border:1px solid #ddd; vertical-align:top; }
+      table tbody tr:nth-child(even) { background-color:#f6f8fb; }
+
+      /* CÓDIGO */
+      pre { background-color:#f4f4f8; padding:8pt; border-left:3px solid #2c5aa0; overflow-x:auto; margin:5mm 0; font-size:8pt; font-family:'Courier New',monospace; line-height:1.4; border-radius:0 3px 3px 0; }
+      code { background-color:#eef0f4; padding:1pt 4pt; border-radius:2px; font-family:'Courier New',monospace; font-size:9pt; }
+      pre code { background-color:transparent; padding:0; border-radius:0; }
+
+      ul, ol { margin-left:9mm; margin-bottom:3mm; }
+      li { margin-bottom:1.5mm; line-height:1.4; }
+
+      /* CAJAS */
+      .info-box  { background-color:#e3f2fd; border-left:4px solid #2196f3; padding:7mm; margin:6mm 0; border-radius:2px; }
+      .info-box strong { color:#1565c0; }
+      .note      { background-color:#fff8e1; border-left:4px solid #ffc107; padding:7mm; margin:6mm 0; border-radius:2px; font-size:9pt; }
+      .warning   { background-color:#fce4ec; border-left:4px solid #e91e63; padding:7mm; margin:6mm 0; border-radius:2px; font-size:9pt; }
+      .success   { background-color:#e8f5e9; border-left:4px solid #4caf50; padding:7mm; margin:6mm 0; border-radius:2px; font-size:9pt; }
+
+      /* ESTADOS */
+      .status-complete { color:#2e7d32; font-weight:bold; }
+      .status-pending  { color:#f57f17; font-weight:bold; }
+      .status-critical { color:#c62828; font-weight:bold; }
+      .status-fixed    { color:#1565c0; font-weight:bold; }
+
+      .section-intro { background-color:#f8f9fa; padding:7mm; border-radius:4px; margin-bottom:7mm; border:1px solid #dee2e6; }
+
+      /* STAT GRID */
+      .stat-grid { display:grid; grid-template-columns:1fr 1fr; gap:6mm; margin:6mm 0; }
+      .stat-card { background:white; border:1px solid #ddd; padding:7mm; border-radius:4px; page-break-inside:avoid; }
+      .stat-card .value { font-size:18pt; font-weight:bold; color:#1f4788; margin-bottom:2mm; }
+      .stat-card .label { font-size:8pt; color:#666; }
+
+      /* MISC */
+      .file-ref { background:#eef0f4; padding:2pt 6pt; border-radius:3px; font-family:'Courier New',monospace; font-size:9pt; }
+      .divider  { border-top:1px solid #ddd; margin:12mm 0; }
+      footer    { text-align:center; font-size:8pt; color:#999; margin-top:18mm; border-top:1px solid #ddd; padding-top:8mm; }
+
+      /* CHANGELOG */
+      .changelog-entry { border:1px solid #ddd; border-radius:4px; margin-bottom:6mm; overflow:hidden; page-break-inside:avoid; }
+      .changelog-entry .ch-header { background:#1f4788; color:white; padding:5pt 10pt; display:flex; justify-content:space-between; align-items:center; }
+      .changelog-entry .ch-body   { padding:8pt 10pt; }
+      .tag        { display:inline-block; font-size:8pt; font-weight:bold; padding:1pt 6pt; border-radius:10pt; margin-right:4pt; }
+      .tag-fix    { background:#bbdefb; color:#0d47a1; }
+      .tag-feat   { background:#c8e6c9; color:#1b5e20; }
+      .tag-docs   { background:#fff9c4; color:#f57f17; }
+
+      /* BOTÓN FLOTANTE */
+      #print-btn { position:fixed; top:16px; right:22px; z-index:9999; background:#1f4788; color:white; border:none; padding:9px 20px; border-radius:6px; font-size:13px; font-family:Calibri,sans-serif; cursor:pointer; box-shadow:0 2px 8px rgba(0,0,0,0.25); transition:background 0.2s; }
+      #print-btn:hover { background:#2c5aa0; }
+      @media print { #print-btn { display:none !important; } }
+    </style>
+  </head>
+
+  <body>
+    <button id="print-btn" onclick="window.print()">🖨️ Imprimir / Guardar PDF</button>
+
+    <!-- ═══════════════════════════════════ PORTADA ════════════════════════════════════ -->
+    <div class="cover">
+      <h1>SinCarnet Android</h1>
+        <h3>Aplicación para consulta y generación de Atestados por pérdidas de vigencias</h3>
+        <h3 class="subtitle">Documentación Técnica Completa</h3>
+      <div class="badge">v1.31.00 — Producción</div>
+      <div class="metadata">
+        <p><strong>Proyecto:</strong> SinCarnet Android</p>
+        <p><strong>Versión:</strong> 1.31.00 (versionCode 1)</p>
+        <p><strong>Lenguaje:</strong> Kotlin 100 % — Jetpack Compose</p>
+        <p><strong>Android SDK:</strong> minSdk 31 · targetSdk / compileSdk 35</p>
+        <p><strong>Fecha del documento:</strong> 28 de Abril de 2026</p>
+        <p><strong>Estado:</strong> Documentación Completa · Fases 1–6 cerradas</p>
+        <p><strong>Repositorio:</strong> github.com/oscargines/SinCarnetAndroid</p>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- ═══════════════════════════════════ ÍNDICE ════════════════════════════════════ -->
+    <div class="toc">
+      <h2>Tabla de Contenidos</h2>
+      <ol>
+        <li>Introducción y Descripción General
+          <ol>
+            <li>Propósito del Proyecto</li>
+            <li>Alcance de Documentación</li>
+            <li>Estadísticas Globales</li>
+          </ol>
+        </li>
+        <li>Arquitectura
+          <ol>
+            <li>Diagrama de Capas</li>
+            <li>Núcleo de Aplicación</li>
+            <li>Generación Documental</li>
+            <li>Persistencia y Datos</li>
+            <li>Hardware: NFC y Bluetooth</li>
+            <li>Interfaz de Usuario</li>
+          </ol>
+        </li>
+        <li>Permisos y Manifiesto Android</li>
+        <li>Tier 1 — Componentes Críticos
+          <ol>
+            <li>MainActivity.kt</li>
+            <li>NfcDniReader.kt</li>
+            <li>BluetoothPrinterStorage.kt</li>
+          </ol>
+        </li>
+        <li>Tier 2 — Componentes Principales
+          <ol>
+            <li>DocumentPrinter.kt</li>
+            <li>BluetoothPrinterUtils.kt</li>
+            <li>BluetoothPrinterScreen.kt</li>
+            <li>BluetoothPrinterPolicy.kt</li>
+            <li>ZebraPrinterProbe.kt</li>
+            <li>Generadores PDF / ODT</li>
+            <li>Modelos de Datos: PrintProgress y PrintSignatures</li>
+          </ol>
+        </li>
+        <li>Tier 3 — Pantallas y Componentes UI
+          <ol>
+            <li>Inventario de Pantallas Compose</li>
+            <li>FirmasAtestadoScreen — Detalle</li>
+            <li>Componentes Compartidos</li>
+            <li>Sistema de Tema Material 3</li>
+          </ol>
+        </li>
+        <li>Storage Managers y Persistencia
+          <ol>
+            <li>Storage Managers por Dominio</li>
+            <li>Bases de Datos SQLite</li>
+            <li>Assets Empaquetados</li>
+            <li>Fuentes de Datos Adicionales</li>
+          </ol>
+        </li>
+        <li>Historial de Cambios Recientes — v1.31.00
+          <ol>
+            <li>FIX: Impresión ZQ521 — Marca de Corte</li>
+            <li>FIX: Lista no se actualiza tras emparejamiento Bluetooth</li>
+            <li>FEAT: Botón "Guardar" explícito para seguridad del usuario</li>
+          </ol>
+        </li>
+        <li>Stack Tecnológico y Dependencias</li>
+        <li>Compilación, Firma y Distribución</li>
+        <li>Generación de Documentación HTML — Dokka V2</li>
+        <li>Convenciones KDoc y Mejores Prácticas</li>
+        <li>Conclusiones y Próximos Pasos</li>
+      </ol>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 1. INTRODUCCIÓN ═══════════════════════════════ -->
+    <h1>1. Introducción y Descripción General</h1>
+
+    <div class="section-intro">
+      <p>Este documento es la <strong>guía técnica completa e imprimible</strong> del proyecto SinCarnet Android. Consolida arquitectura, componentes, flujos de datos, correcciones recientes y procedimientos de desarrollo necesarios para entender, mantener y extender la aplicación.</p>
+    </div>
+
+    <h2>1.1. Propósito del Proyecto</h2>
+    <p>SinCarnet Android es una aplicación especializada para la gestión integral de atestados por conducción sin permiso o licencia en vigor. Proporciona a los agentes actuantes:</p>
+    <ul>
+      <li>Árbol de decisión interactivo de casuística normativa y jurisprudencial</li>
+      <li>Flujo guiado de recogida de datos del atestado (lugar, hora, investigado, vehículo, actuantes)</li>
+      <li>Lectura automática de DNI-e / NIE vía <strong>NFC</strong> con protocolo PACE</li>
+      <li>Captura de firmas manuscritas en pantalla táctil</li>
+      <li>Escaneado de documentos identificativos con CameraX</li>
+      <li>Generación de documentación oficial en formato <strong>PDF</strong> y <strong>ODT</strong></li>
+      <li>Impresión directa de diligencias en impresoras <strong>Zebra RW420 / ZQ521</strong> vía <strong>Bluetooth</strong> (CPCL)</li>
+      <li>Consulta de juzgado competente desde base de datos local SQLite</li>
+    </ul>
+
+    <div class="info-box">
+      <strong>ℹ️ Contexto operativo:</strong> La aplicación reduce el tiempo de tramitación en campo, minimiza errores de transcripción y garantiza la consistencia formal de la documentación generada.
+      <strong>No sustituye</strong> la normativa oficial ni el criterio jurídico de los agentes intervinientes.
+    </div>
+
+    <h2>1.2. Alcance de Documentación</h2>
+    <ul>
+      <li><strong>Tier 1 — Críticos:</strong> MainActivity, NfcDniReader, BluetoothPrinterStorage</li>
+      <li><strong>Tier 2 — Componentes Principales:</strong> DocumentPrinter, BluetoothPrinterUtils, BluetoothPrinterScreen, BluetoothPrinterPolicy, ZebraPrinterProbe, Generadores PDF/ODT, modelos PrintProgress/PrintSignatures</li>
+      <li><strong>Tier 3 — Componentes UI:</strong> 26 pantallas Compose, SharedComponents, sistema de tema</li>
+      <li><strong>Storage:</strong> 7 Storage Managers + 3 bases de datos SQLite</li>
+      <li><strong>Infraestructura:</strong> Gradle Kotlin DSL, Dokka V2, firma de release</li>
+      <li><strong>Changelog v1.31.00:</strong> Correcciones y mejoras documentadas</li>
+    </ul>
+
+    <h2>1.3. Estadísticas Globales</h2>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="value">48+</div><div class="label">Archivos Kotlin en el proyecto</div></div>
+      <div class="stat-card"><div class="value">100%</div><div class="label">Cobertura KDoc</div></div>
+      <div class="stat-card"><div class="value">2 300+</div><div class="label">Líneas de KDoc</div></div>
+      <div class="stat-card"><div class="value">~12 000</div><div class="label">Líneas de código total</div></div>
+      <div class="stat-card"><div class="value">26</div><div class="label">Pantallas Compose</div></div>
+      <div class="stat-card"><div class="value">7</div><div class="label">Storage Managers</div></div>
+      <div class="stat-card"><div class="value">3</div><div class="label">Bases de datos SQLite</div></div>
+      <div class="stat-card"><div class="value">8</div><div class="label">Plantillas JSON CPCL</div></div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 2. ARQUITECTURA ═══════════════════════════════ -->
+    <h1>2. Arquitectura</h1>
+
+    <div class="section-intro">
+      <p>SinCarnet implementa una <strong>Single-Activity Architecture</strong> con Jetpack Compose y navegación controlada por estado. Las responsabilidades están claramente separadas en capas horizontales.</p>
+    </div>
+
+    <h2>2.1. Diagrama de Capas</h2>
+    <pre>
+┌─────────────────────────────────────────────────────────────────┐
+│                          UI LAYER                               │
+│   Jetpack Compose · 26 Screens · SharedComponents · Theme       │
+└──────────────────────────┬──────────────────────────────────────┘
+                           │  Estado / Eventos
+┌──────────────────────────▼──────────────────────────────────────┐
+│                      APPLICATION CORE                            │
+│   MainActivity · NavigationState · DocumentPrinter              │
+└──────┬────────────────────┬─────────────────────┬───────────────┘
+       │                    │                     │
+┌──────▼──────┐   ┌─────────▼─────────┐  ┌───────▼───────────┐
+│  GENERACIÓN │   │   PERSISTENCIA    │  │     HARDWARE       │
+│  DOCUMENTAL │   │   (Storage)       │  │   (NFC / BT)       │
+│             │   │                   │  │                    │
+│ PDF/ODT     │   │  SharedPrefs ×7   │  │ NfcTagRepository   │
+│ Generators  │   │  SQLite ×3        │  │ BluetoothUtils     │
+│ JSON → CPCL │   │  Assets DBs       │  │ ZebraPrinterProbe  │
+└─────────────┘   └───────────────────┘  └────────────────────┘
+    </pre>
+
+    <h2>2.2. Núcleo de Aplicación</h2>
+    <table>
+      <thead><tr><th>Componente</th><th>Responsabilidad</th><th>Líneas</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">MainActivity.kt</span></td><td>Orquestador principal: navegación, NFC, generación PDF/ODT, sesión de atestado</td><td>~1 115</td></tr>
+        <tr><td><span class="file-ref">DocumentPrinter.kt</span></td><td>Coordinador de impresión CPCL, carga plantillas JSON, lotes de documentos</td><td>~1 478</td></tr>
+        <tr><td><span class="file-ref">BluetoothPrinterUtils.kt</span></td><td>Render JSON→CPCL, gestión conexiones BT, QR, escudos institucionales</td><td>~1 541</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2.3. Generación Documental</h2>
+    <table>
+      <thead><tr><th>Componente</th><th>Formato</th><th>Responsabilidad</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">AtestadoContinuousPdfGenerator.kt</span></td><td>PDF + ODT</td><td>PDF continuo consolidado con firmas y múltiples páginas; exportación ODT editable</td></tr>
+        <tr><td><span class="file-ref">AtestadoPdfGenerator.kt</span></td><td>PDF</td><td>Generación PDF simple para documentos individuales</td></tr>
+        <tr><td><span class="file-ref">AtestadoSignaturePdfAdapter.kt</span></td><td>PDF</td><td>Adaptador de firmas ImageBitmap al generador PDF</td></tr>
+        <tr><td><span class="file-ref">CitacionDocumentLoader.kt</span></td><td>JSON</td><td>Carga plantilla de citación desde assets y sustituye placeholders</td></tr>
+        <tr><td><span class="file-ref">ManifestacionDocumentLoader.kt</span></td><td>JSON</td><td>Carga plantilla de manifestación desde assets y sustituye placeholders</td></tr>
+      </tbody>
+    </table>
+
+    <h2>2.4. Persistencia y Datos</h2>
+    <ul>
+      <li><strong>SharedPreferences:</strong> 7 managers, uno por dominio del atestado</li>
+      <li><strong>SQLite — dispositivos.db:</strong> Tabla <code>dispositivos(id, nombre, mac)</code> para impresoras Bluetooth guardadas</li>
+      <li><strong>SQLite — juzgados.db:</strong> Juzgados de España para autocompletado</li>
+      <li><strong>SQLite — paises.db:</strong> Países y nacionalidades</li>
+      <li><strong>Assets:</strong> Plantillas ODT, imágenes institucionales, fuentes, bases de datos iniciales</li>
+    </ul>
+
+    <h2>2.5. Hardware: NFC y Bluetooth</h2>
+    <ul>
+      <li><strong>NfcTagRepository:</strong> Repositorio singleton que almacena la etiqueta NFC activa durante la sesión</li>
+      <li><strong>NfcDniReader:</strong> Lectura de DNI-e/NIE con protocolo PACE vía librería <code>dniedroid</code></li>
+      <li><strong>BluetoothPrinterUtils:</strong> Gestión de conexiones BT y envío de comandos CPCL a Zebra</li>
+      <li><strong>ZebraPrinterProbe:</strong> Detección del modelo de impresora vía protocolo SGD (<code>device.product_name</code>)</li>
+      <li><strong>BluetoothPrinterPolicy:</strong> Valida que el modelo detectado esté en la lista admitida (RW420, ZQ521)</li>
+    </ul>
+
+    <h2>2.6. Interfaz de Usuario</h2>
+    <ul>
+      <li><strong>26 pantallas Compose</strong> orquestadas por estado de navegación en MainActivity</li>
+      <li><strong>SharedComponents.kt:</strong> Composables reutilizables (botones, diálogos, campos)</li>
+      <li><strong>Tema Material 3:</strong> Color.kt · Theme.kt · Type.kt</li>
+      <li><strong>SplashScreen.kt:</strong> Pantalla de inicio animada con Lottie</li>
+      <li><strong>AboutDialog.kt:</strong> Diálogo modal de información de versión y créditos</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════ 3. PERMISOS Y MANIFIESTO ═══════════════════════════ -->
+    <h1>3. Permisos y Manifiesto Android</h1>
+
+    <div class="section-intro">
+      <p>La aplicación declara todos los permisos necesarios en <span class="file-ref">AndroidManifest.xml</span> y configura la Activity con <code>launchMode="singleTop"</code> para el correcto manejo del Intent NFC.</p>
+    </div>
+
+    <h2>3.1. Permisos Declarados</h2>
+    <table>
+      <thead><tr><th>Permiso</th><th>Propósito</th><th>SDK</th></tr></thead>
+      <tbody>
+        <tr><td><code>BLUETOOTH</code></td><td>Comunicación Bluetooth legacy</td><td>maxSdk 30</td></tr>
+        <tr><td><code>BLUETOOTH_ADMIN</code></td><td>Administración Bluetooth legacy</td><td>maxSdk 30</td></tr>
+        <tr><td><code>BLUETOOTH_SCAN</code></td><td>Escaneo de dispositivos BT (Android 12+)</td><td>≥31</td></tr>
+        <tr><td><code>BLUETOOTH_CONNECT</code></td><td>Conexión a dispositivos BT emparejados</td><td>≥31</td></tr>
+        <tr><td><code>ACCESS_FINE_LOCATION</code></td><td>Requerido para escaneo BT en Android ≤11</td><td>Todas</td></tr>
+        <tr><td><code>ACCESS_COARSE_LOCATION</code></td><td>Localización aproximada</td><td>Todas</td></tr>
+        <tr><td><code>NFC</code></td><td>Lectura de etiquetas NFC / DNI-e</td><td>Todas</td></tr>
+        <tr><td><code>CAMERA</code></td><td>Escaneado de documentos con CameraX</td><td>Todas</td></tr>
+      </tbody>
+    </table>
+
+    <h2>3.2. Configuración de la Activity Principal</h2>
+    <pre><code>&lt;activity
+    android:name=".MainActivity"
+    android:configChanges="keyboardHidden|orientation|screenSize|uiMode"
+    android:exported="true"
+    android:launchMode="singleTop"         &lt;!-- evita crear instancias duplicadas --&gt;
+    android:screenOrientation="portrait"   &lt;!-- orientación fija --&gt;
+    android:theme="@style/Theme.SinCarnet"&gt;
+
+    &lt;!-- Intent de apertura desde launcher --&gt;
+    &lt;intent-filter&gt;
+        &lt;action android:name="android.intent.action.MAIN" /&gt;
+        &lt;category android:name="android.intent.category.LAUNCHER" /&gt;
+    &lt;/intent-filter&gt;
+
+    &lt;!-- Recepción asíncrona de intents NFC en primer plano --&gt;
+    &lt;intent-filter&gt;
+        &lt;action android:name="android.nfc.action.TAG_DISCOVERED" /&gt;
+        &lt;category android:name="android.intent.category.DEFAULT" /&gt;
+    &lt;/intent-filter&gt;
+&lt;/activity&gt;</code></pre>
+
+    <h2>3.3. FileProvider</h2>
+    <p>Configurado con <code>android:authorities="${applicationId}.fileprovider"</code> para el acceso seguro a archivos PDF y ODT generados antes de compartirlos o abrirlos mediante Intent. El recurso <code>@xml/file_paths</code> define los directorios accesibles.</p>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 4. TIER 1 ════════════════════════════════════ -->
+    <h1>4. Tier 1 — Componentes Críticos</h1>
+
+    <div class="section-intro">
+      <p>Tier 1 comprende los <strong>3 archivos de máximo impacto</strong> en la arquitectura. Son nucleares para el funcionamiento central del sistema.</p>
+    </div>
+
+    <h2>4.1. MainActivity.kt (~1 115 líneas)</h2>
+
+    <h3>Propósito y Responsabilidades</h3>
+    <p><span class="file-ref">MainActivity.kt</span> es la <strong>Activity principal y única</strong> (Single-Activity Architecture). Sus responsabilidades:</p>
+    <ol>
+      <li>Orquestación de las 26 pantallas Compose mediante enum de estado de navegación</li>
+      <li>Gestión del sistema NFC en <code>NfcAdapter.ReaderMode</code> para lectura en primer plano</li>
+      <li>Control de la generación de PDF y ODT llamando a <code>DocumentPrinter</code></li>
+      <li>Persistencia completa de sesión de atestado mediante <code>rememberSaveable</code></li>
+      <li>Coordinación con 7 Storage Managers para lectura/escritura de datos</li>
+      <li>Gestión de callbacks de impresión (<code>onProgress</code>, <code>onFinished</code>, <code>onError</code>)</li>
+    </ol>
+
+    <h3>Métodos Documentados (15)</h3>
+    <table>
+      <thead><tr><th>Categoría</th><th>Método</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td rowspan="4"><strong>Ciclo de Vida</strong></td><td><code>onCreate()</code></td><td>Inicialización, setup NFC, carga estado inicial desde storage</td></tr>
+        <tr><td><code>onNewIntent()</code></td><td>Manejo de intents NFC recibidos en primer plano</td></tr>
+        <tr><td><code>onResume()</code></td><td>Activa el NFC ReaderMode y registra el callback</td></tr>
+        <tr><td><code>onPause()</code></td><td>Desactiva ReaderMode de forma limpia</td></tr>
+        <tr><td rowspan="4"><strong>NFC</strong></td><td><code>processNfcIntent()</code></td><td>Extrae etiqueta del Intent y la publica en NfcTagRepository</td></tr>
+        <tr><td><code>logNfcAdapterState()</code></td><td>Log diagnóstico del adaptador NFC</td></tr>
+        <tr><td><code>enableNfcReaderMode()</code></td><td>Activa con flags NFC_A + ISO_DEP</td></tr>
+        <tr><td><code>disableNfcReaderMode()</code></td><td>Desactiva el callback de NFC ReaderMode</td></tr>
+        <tr><td rowspan="3"><strong>Documentos</strong></td><td><code>openGeneratedPdf()</code></td><td>Lanza visor externo con FileProvider URI</td></tr>
+        <tr><td><code>shareGeneratedPdf()</code></td><td>Comparte PDF vía <code>Intent.ACTION_SEND</code></td></tr>
+        <tr><td><code>shareGeneratedOdt()</code></td><td>Comparte ODT vía <code>Intent.ACTION_SEND</code></td></tr>
+        <tr><td rowspan="4"><strong>Helpers de Estado</strong></td><td><code>applyVehiculoData()</code></td><td>Carga datos del vehículo desde VehiculoStorage al estado Compose</td></tr>
+        <tr><td><code>applyActuantesData()</code></td><td>Carga datos de actuantes al estado Compose</td></tr>
+        <tr><td><code>applyPersonaData()</code></td><td>Aplica los datos leídos del DNI-e al estado del atestado</td></tr>
+        <tr><td><code>resetAtestadoSession()</code></td><td>Limpia toda la sesión en memoria y en storage</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Dependencias de MainActivity</h3>
+    <ul>
+      <li><code>NfcTagRepository</code> — Almacén singleton de etiqueta NFC activa</li>
+      <li><code>DocumentPrinter</code> — Generación de PDF y coordinación de impresión CPCL</li>
+      <li><code>BluetoothPrinterStorage</code> — Gestión de impresoras guardadas</li>
+      <li>7 Storage Managers: <code>ActuantesStorage, PersonaInvestigadaStorage, OcurrenciaDelitStorage, VehiculoStorage, JuzgadoAtestadoStorage, ManifestacionStorage, AtestadoInicioStorage</code></li>
+      <li><code>FileProvider</code> — Acceso seguro a archivos generados en directorio privado</li>
+    </ul>
+
+    <h2>4.2. NfcDniReader.kt (~388 líneas)</h2>
+
+    <h3>Propósito</h3>
+    <p><span class="file-ref">NfcDniReader.kt</span> encapsula la lectura segura de datos del <strong>DNI electrónico</strong> mediante NFC, utilizando el protocolo <strong>PACE</strong> vía la librería <code>dniedroid</code>.</p>
+
+    <h3>Data Class NfcDniPersonData</h3>
+    <table>
+      <thead><tr><th>Propiedad</th><th>Tipo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><code>nombre</code></td><td>String</td><td>Nombre completo del titular del DNI</td></tr>
+        <tr><td><code>apellidos</code></td><td>String</td><td>Apellidos del titular</td></tr>
+        <tr><td><code>numeroDni</code></td><td>String</td><td>Número de DNI con letra verificadora</td></tr>
+        <tr><td><code>fechaNacimiento</code></td><td>String</td><td>Fecha de nacimiento en formato <code>dd-MM-yyyy</code></td></tr>
+        <tr><td><code>genero</code></td><td>String</td><td>Sexo del titular: M / F / X</td></tr>
+        <tr><td><code>nacionalidad</code></td><td>String</td><td>Código o nombre del país de nacionalidad</td></tr>
+        <tr><td><code>lugarNacimiento</code></td><td>String</td><td>Provincia o país de nacimiento</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Métodos Principales (8)</h3>
+    <ul>
+      <li><strong>read():</strong> Lectura completa — 7 pasos documentados: 1) Obtener IsoDep, 2) Registrar proveedor, 3) Iniciar PACE, 4) Autenticar con CAN, 5) Leer DG1 (MRZ), 6) Parsear datos, 7) Normalizar campos</li>
+      <li><strong>registerDnieProviderIfAvailable():</strong> Registro dinámico del proveedor BouncyCastle como Security Provider</li>
+      <li><strong>ensureRequiredRuntimeDependencies():</strong> Validación de que las clases de jmulticard están disponibles en runtime</li>
+      <li><strong>Funciones de extensión:</strong> Conversión de fechas MRZ → <code>dd-MM-yyyy</code>, normalización de sexo, separación de apellidos compuestos</li>
+    </ul>
+
+    <h3>Excepciones Manejadas</h3>
+    <table>
+      <thead><tr><th>Excepción</th><th>Causa</th><th>Manejo</th></tr></thead>
+      <tbody>
+        <tr><td><code>PaceInitializationException</code></td><td>Error en el protocolo PACE al establecer canal seguro</td><td>Traducida a mensaje legible mostrado al usuario</td></tr>
+        <tr><td><code>BadPaceInputException</code></td><td>PIN / CAN incorrecto</td><td>Devuelve error y solicita reintento</td></tr>
+        <tr><td><code>ClassNotFoundException</code></td><td>Librería jmulticard no disponible en classpath</td><td>Activa modo fallback sin lectura de chip</td></tr>
+        <tr><td><code>RuntimeException</code></td><td>Error inesperado durante la comunicación ISO 7816</td><td>Logging detallado + mensaje de error al usuario</td></tr>
+      </tbody>
+    </table>
+
+    <h2>4.3. BluetoothPrinterStorage.kt (~302 líneas)</h2>
+
+    <h3>Propósito</h3>
+    <p><span class="file-ref">BluetoothPrinterStorage.kt</span> es el <strong>gestor centralizado de persistencia</strong> de impresoras Bluetooth. Coordina acceso a SQLite y SharedPreferences.</p>
+
+    <h3>Data Class SavedBluetoothPrinter</h3>
+    <pre><code>internal data class SavedBluetoothPrinter(
+    val id: Int,        // PRIMARY KEY AUTOINCREMENT en BD
+    val nombre: String, // Nombre descriptivo (p.ej. "Impresora 1º Turno")
+    val mac: String     // Dirección MAC única del dispositivo Bluetooth
+)</code></pre>
+
+    <h3>Métodos Públicos (4)</h3>
+    <table>
+      <thead><tr><th>Método</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><code>loadSavedPrinters()</code></td><td><code>SELECT id, nombre, mac FROM dispositivos ORDER BY nombre COLLATE NOCASE ASC</code>. Retorna lista vacía si no hay impresoras.</td></tr>
+        <tr><td><code>savePrinter(nombre, mac)</code></td><td>INSERT si la MAC es nueva, UPDATE si ya existe. Establece como impresora por defecto. Usa transacción SQLite para consistencia.</td></tr>
+        <tr><td><code>getDefaultPrinter()</code></td><td>Lee la MAC de defecto desde SharedPreferences y busca el objeto en la BD.</td></tr>
+        <tr><td><code>setDefaultPrinterMac(mac)</code></td><td>Valida que la MAC exista en BD y la guarda como defecto en SharedPreferences.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Almacenamiento Multicapa</h3>
+    <ol>
+      <li><strong>SharedPreferences:</strong> Clave de MAC de la impresora por defecto</li>
+      <li><strong>SQLite (dispositivos.db):</strong> Tabla completa de impresoras guardadas</li>
+      <li><strong>Assets:</strong> <code>databases/dispositivos.db</code> se copia al directorio de datos en la primera ejecución</li>
+    </ol>
+
+    <h3>Funciones Helper</h3>
+    <ul>
+      <li><strong>ensureBluetoothPrintersDatabaseAvailable():</strong> Garantiza que <code>dispositivos.db</code> existe copiándolo desde assets si es necesario</li>
+      <li><strong>ensureBluetoothPrintersSchema():</strong> Crea la tabla con <code>CREATE TABLE IF NOT EXISTS dispositivos (id INTEGER PRIMARY KEY AUTOINCREMENT, nombre TEXT, mac TEXT UNIQUE)</code></li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 5. TIER 2 ════════════════════════════════════ -->
+    <h1>5. Tier 2 — Componentes Principales</h1>
+
+    <div class="section-intro">
+      <p>Tier 2 cubre los componentes de <strong>generación documental, impresión y utilidades de hardware</strong> coordinados con Tier 1.</p>
+    </div>
+
+    <h2>5.1. DocumentPrinter.kt (~1 478 líneas)</h2>
+
+    <h3>Propósito</h3>
+    <p>Orquestador central de impresión: carga datos, sustituye placeholders y envía a la impresora.</p>
+
+    <h3>Flujo de Datos</h3>
+    <ol>
+      <li>Lee datos desde los 7 Storage Managers</li>
+      <li>Construye mapa de placeholders: <code>[[clave]]</code> → valor real</li>
+      <li>Carga plantilla JSON desde <code>assets/docs/</code></li>
+      <li>Pasa el documento a <code>BluetoothPrinterUtils.renderDocumentToCpcl()</code></li>
+      <li>Gestiona una conexión Bluetooth compartida durante el lote completo</li>
+    </ol>
+
+    <h3>Métodos de Impresión Individual (4)</h3>
+    <pre><code>fun imprimirDerechos(context: Context, mac: String?)
+fun imprimirCitacionJuicioRapido(context: Context, mac: String?)
+fun imprimirCitacionJuicio(context: Context, mac: String?)
+fun imprimirManifestacion(context: Context, mac: String?)</code></pre>
+    <p>Características: coroutine en IO dispatcher, no bloquean la UI, Toast si hay error, <code>mac=null</code> silencioso.</p>
+
+    <h3>Método de Impresión en Lote</h3>
+    <pre><code>fun imprimirAtestadoCompleto(
+    context: Context,
+    mac: String,
+    sigs: PrintSignatures? = null,
+    onProgress: (index: Int, total: Int, docName: String) → Unit,
+    onFinished: () → Unit,
+    onError: (String) → Unit
+)</code></pre>
+    <p>Abre <strong>una sola conexión BT</strong>, imprime los 6 documentos secuencialmente, espera 15 s antes de cerrar. Reporta progreso mediante los callbacks.</p>
+
+    <h3>Documentos del lote (en orden)</h3>
+    <ol>
+      <li>Diligencia de inicio — <code>01inicio.json</code></li>
+      <li>Derechos del investigado — <code>02derechos.json</code></li>
+      <li>Asistencia jurídica gratuita — <code>03letradogratis.json</code></li>
+      <li>Manifestación — <code>04manifestacion.json</code></li>
+      <li>Citación a juicio ordinario o rápido (según tipo de delito)</li>
+      <li>Acta de inmovilización — <code>05inmovilizacion.json</code></li>
+    </ol>
+
+    <h3>Constantes Configurables</h3>
+    <table>
+      <thead><tr><th>Constante</th><th>Valor</th><th>Significado</th></tr></thead>
+      <tbody>
+        <tr><td><code>DELAY_BETWEEN_DOCS_MS</code></td><td>5 000 ms</td><td>Pausa entre documentos para dejar escribir impresora</td></tr>
+        <tr><td><code>FINAL_DRAIN_BEFORE_CLOSE_MS</code></td><td>15 000 ms</td><td>Drenado final antes de cerrar conexión BT</td></tr>
+        <tr><td><code>JUICIO_BOXES_MARKER</code></td><td><code>\u0000JUICIO_BOXES\u0000</code></td><td>Marcador interno para casillas de citación en CPCL</td></tr>
+      </tbody>
+    </table>
+
+    <h2>5.2. BluetoothPrinterUtils.kt (~1 541 líneas)</h2>
+
+    <h3>Propósito</h3>
+    <p>Encapsula <strong>toda la lógica de comunicación Bluetooth e impresión CPCL</strong> para impresoras Zebra RW420 y ZQ521.</p>
+
+    <h3>Especificación Técnica de Papel (@ 203 DPI)</h3>
+    <table>
+      <thead><tr><th>Parámetro</th><th>Valor</th></tr></thead>
+      <tbody>
+        <tr><td>Ancho útil</td><td>792 dots (≈ 100 mm)</td></tr>
+        <tr><td>Margen lateral</td><td>20 dots por lado</td></tr>
+        <tr><td>Margen inferior</td><td>120 dots</td></tr>
+        <tr><td>Lenguaje de comandos</td><td>CPCL — Common Printer Command Language</td></tr>
+        <tr><td>Fuente cuerpo</td><td>Font 7, size 0 (18 px de altura línea)</td></tr>
+        <tr><td>Fuente título</td><td>Font 7, size 3, negrita (34 px de altura línea)</td></tr>
+        <tr><td>Escudo España</td><td>96 × 103 px — <code>images/EscEspana_96x103.png</code></td></tr>
+        <tr><td>Escudo G. Civil</td><td>66 × 103 px — <code>images/EscGuardiaCivil_66x103.png</code></td></tr>
+      </tbody>
+    </table>
+
+    <h3>APIs Principales de BluetoothPrinterUtils</h3>
+    <table>
+      <thead><tr><th>Función</th><th>Tipo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><code>openSharedBtConnection(mac)</code></td><td>Sincrónica</td><td>Abre conexión BT reutilizable para un lote de impresión</td></tr>
+        <tr><td><code>closeSharedBtConnection()</code></td><td>Sincrónica</td><td>Cierra la conexión de forma segura con <code>runCatching {}</code></td></tr>
+        <tr><td><code>printDocumentSuspend()</code></td><td>Suspend</td><td>Imprime documento CPCL con QR incluido</td></tr>
+        <tr><td><code>printDocumentResolvedSuspend()</code></td><td>Suspend</td><td>Imprime string CPCL ya renderizado</td></tr>
+        <tr><td><code>renderDocumentToCpcl()</code></td><td>Pura</td><td>Convierte JSON de plantilla a string CPCL listo para enviar</td></tr>
+      </tbody>
+    </table>
+
+    <h2>5.3. BluetoothPrinterScreen.kt (~778 líneas)</h2>
+
+    <h3>Propósito</h3>
+    <p>Pantalla Compose que integra toda la gestión de impresoras Bluetooth: exploración, emparejamiento, guardado, selección y validación de modelos Zebra.</p>
+
+    <h3>Estado y Ciclo de Vida</h3>
+    <table>
+      <thead><tr><th>Variable de Estado</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><code>savedPrinters</code></td><td>Lista de impresoras persistidas en SQLite</td></tr>
+        <tr><td><code>selectedSavedPrinterMac</code></td><td>MAC de la impresora seleccionada como activa</td></tr>
+        <tr><td><code>discoveredPrinters</code></td><td><code>mutableStateListOf</code> — dispositivos detectados en el escaneo activo</td></tr>
+        <tr><td><code>isScanning</code></td><td>Indica si el escaneo BT está activo</td></tr>
+        <tr><td><code>scanSecondsLeft</code></td><td>Contador regresivo de 10 segundos del escaneo</td></tr>
+        <tr><td><code>isValidatingPrinter</code></td><td>Estado de la consulta SGD al modelo</td></tr>
+        <tr><td><code>showSaveConfirmation</code></td><td>Controla la visibilidad del diálogo de confirmación de guardado</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Funciones Clave</h3>
+    <ul>
+      <li><strong>refreshSavedPrinters():</strong> Recarga la lista desde SQLite vía <code>BluetoothPrinterStorage.loadSavedPrinters()</code>. Se invoca tras emparejar un nuevo dispositivo para actualizar la UI de inmediato.</li>
+      <li><strong>addDiscoveredPrinter():</strong> Añade dispositivo descubierto evitando duplicados por MAC.</li>
+      <li><strong>addBondedDevicesAsFallback():</strong> Si el escaneo activo no detecta nada, añade los dispositivos ya emparejados del sistema.</li>
+    </ul>
+
+    <div class="note">
+      <strong>🔐 Comentario de seguridad en código fuente:</strong><br/>
+      <em>"Se crea el botón Guardar para dar seguridad al usuario: impide guardar dispositivos no deseados de forma accidental. Solo se habilita tras validar el modelo mediante probeZebraPrinterModelByMacSdk."</em>
+    </div>
+
+    <h2>5.4. BluetoothPrinterPolicy.kt (54 líneas)</h2>
+    <p>Define la <strong>política de modelos admitidos</strong>. Lista de modelos permitidos: <code>{"RW420", "ZQ521"}</code>.</p>
+    <pre><code>// Normaliza: elimina espacios, guiones y convierte a mayúsculas
+internal fun normalizeZebraModel(model: String): String
+
+// Devuelve true si el modelo normalizado está en la lista permitida
+internal fun isAllowedZebraPrinterModel(model: String?): Boolean
+
+// Devuelve "RW420, ZQ521" para mostrar en la UI
+internal fun supportedBluetoothPrinterModelsText(): String</code></pre>
+
+    <h3>Ejemplos de Normalización</h3>
+    <ul>
+      <li><code>"RW 420"</code> → <code>"RW420"</code> ✅</li>
+      <li><code>"rw-420"</code> → <code>"RW420"</code> ✅</li>
+      <li><code>"ZQ 521"</code> → <code>"ZQ521"</code> ✅</li>
+      <li><code>"Brother QL-820"</code> → <code>"BROTHERQL820"</code> ❌ (rechazado)</li>
+    </ul>
+
+    <h2>5.5. ZebraPrinterProbe.kt (65 líneas)</h2>
+    <p>Detecta el modelo real de una impresora Zebra vía <strong>protocolo SGD</strong> (Set-Get-Do) a través de una conexión Bluetooth puntual.</p>
+    <pre><code>// Consulta SGD "device.product_name" y retorna p.ej. "RW420", "ZQ521", o null
+internal fun probeZebraPrinterModelByMacSdk(mac: String): String?</code></pre>
+
+    <h3>Proceso de 6 pasos</h3>
+    <ol>
+      <li>Prepara el Looper del hilo si es necesario (<code>Looper.prepare()</code>)</li>
+      <li>Crea <code>BluetoothConnection(mac, timeout=2 500 ms, retry=500 ms)</code></li>
+      <li>Ejecuta <code>SGD.GET("device.product_name", connection)</code></li>
+      <li>Limpia comillas y espacios del valor devuelto</li>
+      <li>Cierra la conexión con <code>runCatching {}</code></li>
+      <li>Limpia el Looper si fue creado por esta función</li>
+    </ol>
+
+    <h2>5.6. Generadores PDF y ODT</h2>
+
+    <h3>AtestadoContinuousPdfGenerator.kt (~1 817 líneas)</h3>
+    <ul>
+      <li>PDF consolidado con todos los documentos del atestado en páginas continuas</li>
+      <li>ODT (OpenDocument Text) con plantilla institucional conservada</li>
+      <li>Renderizado de firmas digitales <code>ImageBitmap → PDF</code> vía <code>AtestadoSignaturePdfAdapter</code></li>
+      <li>Encabezados, pies de página y gestión de múltiples páginas</li>
+    </ul>
+
+    <h3>AtestadoPdfGenerator.kt (~578 líneas)</h3>
+    <ul>
+      <li>Generador para documentos PDF individuales (más sencillo)</li>
+      <li>Menos parámetros de configuración</li>
+      <li>Compatible con flujos heredados</li>
+    </ul>
+
+    <h3>Plantillas JSON en assets/docs/</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Documento Generado</th></tr></thead>
+      <tbody>
+        <tr><td><code>01inicio.json</code></td><td>Diligencia de inicio del atestado</td></tr>
+        <tr><td><code>02derechos.json</code></td><td>Hoja de derechos del investigado</td></tr>
+        <tr><td><code>03letradogratis.json</code></td><td>Solicitud de asistencia jurídica gratuita</td></tr>
+        <tr><td><code>04manifestacion.json</code></td><td>Manifestación del investigado</td></tr>
+        <tr><td><code>05inmovilizacion.json</code></td><td>Acta de inmovilización de vehículo</td></tr>
+        <tr><td><code>13letradogratis.json</code></td><td>Variante alternativa de asistencia jurídica</td></tr>
+        <tr><td><code>citacionjuicio.json</code></td><td>Citación a juicio oral ordinario</td></tr>
+        <tr><td><code>citacionjuiciorapido.json</code></td><td>Citación a juicio rápido</td></tr>
+      </tbody>
+    </table>
+
+    <h2>5.7. Modelos de Datos: PrintProgress y PrintSignatures</h2>
+
+    <h3>PrintProgress.kt</h3>
+    <pre><code>data class PrintProgress(
+    val isVisible:    Boolean = false,  // Mostrar diálogo de progreso
+    val currentDoc:   String  = "",     // Nombre del documento en curso
+    val currentIndex: Int     = 0,      // Índice actual (base 0)
+    val totalDocs:    Int     = 0,      // Total de documentos
+    val isError:      Boolean = false,  // Hubo error
+    val errorMessage: String  = ""      // Descripción del error
+)</code></pre>
+
+    <h3>PrintSignatures.kt</h3>
+    <pre><code>data class PrintSignatures(
+    val instructor:   ImageBitmap? = null, // Firma del instructor
+    val secretary:    ImageBitmap? = null, // Firma del secretario
+    val investigated: ImageBitmap? = null, // Firma del investigado
+    val instructorTip:  String = "",       // Identificador del instructor
+    val secretaryTip:   String = "",       // Identificador del secretario
+    val secondDriver: ImageBitmap? = null, // Firma del 2º conductor (inmovilización)
+    val isInmovilizacion: Boolean = false, // Atestado de inmovilización
+    val hasSecondDriver:  Boolean = false, // Existe segundo conductor
+    val investigatedNoSignText: String = "NO DESEA FIRMAR"
+)</code></pre>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 6. TIER 3 ════════════════════════════════════ -->
+    <h1>6. Tier 3 — Pantallas y Componentes UI</h1>
+
+    <div class="section-intro">
+      <p>Tier 3 documenta las <strong>26 pantallas Compose</strong>, los componentes reutilizables y el sistema de tema Material 3.</p>
+    </div>
+
+    <h2>6.1. Inventario de Pantallas Compose</h2>
+
+    <h3>Árbol de Decisión — Consulta Normativa</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">CasesScreen.kt</span></td><td>Pantalla raíz de selección del tipo de caso (árbol de decisión)</td></tr>
+        <tr><td><span class="file-ref">WithoutPermitScreen.kt</span></td><td>Flujo: carecer de permiso de conducción</td></tr>
+        <tr><td><span class="file-ref">ExpiredValidityScreen.kt</span></td><td>Flujo: pérdida de vigencia / caducidad del permiso</td></tr>
+        <tr><td><span class="file-ref">JudicialSuspensionScreen.kt</span></td><td>Flujo: suspensión judicial del permiso</td></tr>
+        <tr><td><span class="file-ref">SpecialCasesScreen.kt</span></td><td>Casos especiales: permisos extranjeros, vehículos especiales, etc.</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Flujo de Toma de Datos del Atestado</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">TomaDatosAtestadoScreen.kt</span></td><td>Pantalla principal de recogida de datos del atestado</td></tr>
+        <tr><td><span class="file-ref">DatosOcurrenciaDelitScreen.kt</span></td><td>Lugar, fecha y hora del hecho denunciado</td></tr>
+        <tr><td><span class="file-ref">DatosPersonaInvestigadaScreen.kt</span></td><td>Datos personales del investigado (puede rellenarse desde DNI-e)</td></tr>
+        <tr><td><span class="file-ref">DatosVehiculoScreen.kt</span></td><td>Datos del vehículo implicado (matrícula, marca, modelo)</td></tr>
+        <tr><td><span class="file-ref">DatosActuantesScreen.kt</span></td><td>Datos del instructor y el secretario del atestado</td></tr>
+        <tr><td><span class="file-ref">DatosJuzgadoAtestadoScreen.kt</span></td><td>Selección del juzgado competente (autocomplete desde juzgados.db)</td></tr>
+        <tr><td><span class="file-ref">ManifestacionScreen.kt</span></td><td>Captura del texto de la manifestación del investigado</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Firma y Generación Final de Documentos</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">FirmasAtestadoScreen.kt</span></td><td>Gestión centralizada de firmas, generación PDF/ODT e inicio de impresión en lote Bluetooth</td></tr>
+        <tr><td><span class="file-ref">FirmaManuscritaScreen.kt</span></td><td>Canvas interactivo de captura de firma manuscrita con trazo táctil</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Hardware, Escaneo y Utilidades</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">BluetoothPrinterScreen.kt</span></td><td>Gestión de impresoras Bluetooth: escaneo, emparejamiento, guardado, selección, validación de modelo</td></tr>
+        <tr><td><span class="file-ref">DocumentScannerScreen.kt</span></td><td>Escáner de documentos con CameraX, recorte y corrección de perspectiva</td></tr>
+        <tr><td><span class="file-ref">ConsultaJuzgadosScreen.kt</span></td><td>Búsqueda en la base de datos de juzgados de España</td></tr>
+        <tr><td><span class="file-ref">SplashScreen.kt</span></td><td>Pantalla de inicio con animación Lottie antes de entrar a la app</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Diálogos y Ayuda</h3>
+    <table>
+      <thead><tr><th>Archivo</th><th>Descripción</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">AboutDialog.kt</span></td><td>Diálogo modal con versión, créditos e información del proyecto</td></tr>
+      </tbody>
+    </table>
+
+    <h2>6.2. FirmasAtestadoScreen — Detalle</h2>
+    <p>La pantalla más compleja de la capa UI. Gestiona:</p>
+    <ul>
+      <li>Estado visual de 4 firmas: instructor, secretario, investigado, segundo conductor</li>
+      <li>CheckBox "Investigado no desea firmar" → reemplaza firma por texto predefinido</li>
+      <li>CheckBox "Hay segundo conductor" → habilita cuarta firma</li>
+      <li>Campo de motivo / norma de infracción aplicable</li>
+      <li>Botón de generación de PDF → lanza <code>AtestadoContinuousPdfGenerator</code></li>
+      <li>Botón de generación de ODT → exporta documento editable</li>
+      <li>Botón de impresión Bluetooth → llama a <code>DocumentPrinter.imprimirAtestadoCompleto()</code></li>
+      <li>Diálogo de progreso de impresión con barra <code>LinearProgressIndicator</code> y estado <code>PrintProgress</code></li>
+    </ul>
+
+    <h2>6.3. Componentes Compartidos (SharedComponents.kt)</h2>
+    <ul>
+      <li><strong>Botones:</strong> Botón primario estilizado, botón con icono, FAB de acción</li>
+      <li><strong>Campos de entrada:</strong> Texto, numérico, fecha (DatePicker), selector (ExposedDropdownMenuBox)</li>
+      <li><strong>Diálogos:</strong> AlertDialog de confirmación, error, información y progreso de impresión</li>
+      <li><strong>Indicadores:</strong> <code>LinearProgressIndicator</code>, <code>CircularProgressIndicator</code></li>
+      <li><strong>Contenedores:</strong> Cards con elevación Material 3, paneles con borde, listas scrollables (<code>LazyColumn</code>)</li>
+    </ul>
+
+    <h2>6.4. Sistema de Tema Material 3</h2>
+    <table>
+      <thead><tr><th>Archivo</th><th>Contenido</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">Color.kt</span></td><td>Paleta corporativa: primario, secundario, tertiary, error, surface, on-colors para modo claro y oscuro</td></tr>
+        <tr><td><span class="file-ref">Theme.kt</span></td><td>Tema Material 3 aplicado globalmente vía <code>MaterialTheme</code>. Soporte de modo claro/oscuro automático.</td></tr>
+        <tr><td><span class="file-ref">Type.kt</span></td><td>Tipografía: familias de fuentes, tamaños y pesos para cada rol semántico (Display, Headline, Title, Body, Label)</td></tr>
+      </tbody>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════ 7. STORAGE Y PERSISTENCIA ═══════════════════════════ -->
+    <h1>7. Storage Managers y Persistencia</h1>
+
+    <div class="section-intro">
+      <p>La aplicación utiliza <strong>7 Storage Managers especializados</strong> (SharedPreferences) y <strong>3 bases de datos SQLite</strong> para la gestión estructurada de los datos del atestado.</p>
+    </div>
+
+    <h2>7.1. Storage Managers por Dominio (SharedPreferences)</h2>
+    <table>
+      <thead><tr><th>Clase</th><th>Datos Gestionados</th></tr></thead>
+      <tbody>
+        <tr><td><span class="file-ref">ActuantesStorage.kt</span></td><td>Nombre, número TIP y unidad del instructor y del secretario del atestado</td></tr>
+        <tr><td><span class="file-ref">PersonaInvestigadaStorage.kt</span></td><td>Nombre, apellidos, DNI, fecha y lugar de nacimiento, domicilio, nacionalidad</td></tr>
+        <tr><td><span class="file-ref">OcurrenciaDelitStorage.kt</span></td><td>Lugar, fecha, hora y tipo de delito / infracción</td></tr>
+        <tr><td><span class="file-ref">VehiculoStorage.kt</span></td><td>Matrícula, marca, modelo, color y tipo de vehículo</td></tr>
+        <tr><td><span class="file-ref">JuzgadoAtestadoStorage.kt</span></td><td>Nombre y localidad del juzgado competente seleccionado</td></tr>
+        <tr><td><span class="file-ref">ManifestacionStorage.kt</span></td><td>Texto libre de la manifestación del investigado</td></tr>
+        <tr><td><span class="file-ref">AtestadoInicioStorage.kt</span></td><td>Número de atestado, unidad instructora, fecha de inicio</td></tr>
+      </tbody>
+    </table>
+
+    <h2>7.2. Bases de Datos SQLite</h2>
+    <table>
+      <thead><tr><th>Base de Datos</th><th>Esquema Principal</th><th>Uso en la App</th></tr></thead>
+      <tbody>
+        <tr><td><code>dispositivos.db</code></td><td><code>dispositivos(id INT PK, nombre TEXT, mac TEXT UNIQUE)</code></td><td>Impresoras Bluetooth guardadas por el usuario</td></tr>
+        <tr><td><code>juzgados.db</code></td><td>Tabla de juzgados con nombre, localidad y partido judicial</td><td>Autocompletado en DatosJuzgadoAtestadoScreen y ConsultaJuzgadosScreen</td></tr>
+        <tr><td><code>paises.db</code></td><td>Tabla de países y códigos de nacionalidad</td><td>Selector de nacionalidad del investigado</td></tr>
+      </tbody>
+    </table>
+
+    <h2>7.3. Assets Empaquetados en el APK</h2>
+    <table>
+      <thead><tr><th>Directorio</th><th>Contenido</th></tr></thead>
+      <tbody>
+        <tr><td><code>assets/databases/</code></td><td>Versiones iniciales de <code>dispositivos.db</code>, <code>juzgados.db</code>, <code>paises.db</code></td></tr>
+        <tr><td><code>assets/docs/</code></td><td>8 plantillas JSON para impresión CPCL + <code>formatodocumento.odt</code></td></tr>
+        <tr><td><code>assets/images/</code></td><td>Escudos institucionales PNG para encabezado de impresión</td></tr>
+        <tr><td><code>assets/fonts/</code></td><td>Fuentes tipográficas para generación de PDF</td></tr>
+        <tr><td><code>assets/icons/</code></td><td>Iconos vectoriales adicionales</td></tr>
+        <tr><td><code>assets/animated/</code></td><td>Archivos Lottie para animaciones del SplashScreen</td></tr>
+      </tbody>
+    </table>
+
+    <h2>7.4. Fuentes de Datos Adicionales</h2>
+    <ul>
+      <li><span class="file-ref">NfcTagRepository.kt</span> — Singleton en memoria; almacena la etiqueta NFC activa durante la sesión</li>
+      <li><span class="file-ref">JuzgadosDataSource.kt</span> — Acceso de solo lectura a <code>juzgados.db</code> para búsquedas y autocompletado</li>
+      <li><span class="file-ref">NationalityUtils.kt</span> — Utilidades para consultas a <code>paises.db</code> y formateo de nacionalidades</li>
+      <li><span class="file-ref">DocumentScanUtils.kt</span> — Procesamiento de imágenes CameraX: corrección de perspectiva, recorte, compresión</li>
+      <li><span class="file-ref">PerdidaVigenciaFuntion.kt</span> — Lógica de negocio para calcular si un permiso está caducado según la normativa vigente</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 8. CHANGELOG ══════════════════════════════════ -->
+    <h1>8. Historial de Cambios Recientes — v1.31.00</h1>
+
+    <div class="section-intro">
+      <p>Correcciones y mejoras del ciclo de desarrollo más reciente, con análisis de causa y solución técnica detallada.</p>
+    </div>
+
+    <!-- FIX 1 : ZQ521 -->
+    <div class="changelog-entry">
+      <div class="ch-header">
+        <span><strong>FIX — Impresión ZQ521: Interrupción en Marca de Corte</strong></span>
+        <span><span class="tag tag-fix">fix</span> <span class="tag tag-feat">bluetooth</span> <span class="tag tag-feat">cpcl</span></span>
+      </div>
+      <div class="ch-body">
+        <h4>Síntoma reportado</h4>
+        <p>Al imprimir en impresoras Zebra ZQ521, la impresora detectaba la marca de corte del rollo de papel térmico e interrumpía la impresión antes de completar el documento. El problema no se reproducía en las RW420.</p>
+
+        <h4>Causa técnica</h4>
+        <p>La ZQ521 tiene habilitada por defecto la detección de «black marks» del papel (<code>media.sense_mode</code>). Al encontrar una marca de calibración del rollo, el firmware de la impresora interpretaba el final del formulario y cortaba / detenía el trabajo. El generador CPCL enviaba los comandos sin considerar este comportamiento diferente entre modelos.</p>
+
+        <h4>Solución implementada</h4>
+        <p>En <span class="file-ref">BluetoothPrinterUtils.kt</span>, justo antes de enviar el corpus CPCL, se comprueba el modelo almacenado de la impresora. Si es ZQ521, se ejecutan comandos SGD para deshabilitar la detección de marcas y configurar el modo de papel continuo:</p>
+        <pre><code>// ZQ521: desactivar detección de marca de corte antes de imprimir
+if (normalizeZebraModel(printerModel) == "ZQ521") {
+    SGD.SET("media.sense_mode", "bar", connection)
+    SGD.SET("media.type",       "label", connection)
+}</code></pre>
+        <p>La configuración solo se aplica al modelo ZQ521. El comportamiento de la RW420 no se ve afectado en absoluto.</p>
+
+        <h4>Archivos modificados</h4>
+        <ul>
+          <li><span class="file-ref">BluetoothPrinterUtils.kt</span> — Bloque de configuración SGD condicional por modelo</li>
+          <li><span class="file-ref">BluetoothPrinterPolicy.kt</span> — Lista de referencia de modelos admitidos (sin cambio de lógica)</li>
+        </ul>
+
+        <div class="success"><strong>✅ Estado:</strong> Corregido y verificado en dispositivos reales. Sin impacto en RW420.</div>
+      </div>
+    </div>
+
+    <!-- FIX 2 : Lista BT -->
+    <div class="changelog-entry">
+      <div class="ch-header">
+        <span><strong>FIX — Lista de Impresoras no se Actualiza tras Emparejamiento Bluetooth</strong></span>
+        <span><span class="tag tag-fix">fix</span> <span class="tag tag-feat">ui</span> <span class="tag tag-feat">bluetooth</span></span>
+      </div>
+      <div class="ch-body">
+        <h4>Síntoma reportado</h4>
+        <p>Al pulsar "Emparejar" e introducir el PIN del dispositivo Bluetooth, el ListView (LazyColumn) de impresoras guardadas no mostraba el nuevo dispositivo. Era necesario salir y volver a entrar a la pantalla para verlo actualizado.</p>
+
+        <h4>Causa técnica</h4>
+        <p>El BroadcastReceiver <code>BluetoothDevice.ACTION_BOND_STATE_CHANGED</code> estaba registrado pero no invocaba <code>refreshSavedPrinters()</code> al detectar el cambio de estado a <code>BOND_BONDED</code>. El guardado en SQLite sí ocurría, pero la lista en memoria (estado Compose) no se refresca.</p>
+
+        <h4>Solución implementada</h4>
+        <p>En <span class="file-ref">BluetoothPrinterScreen.kt</span> se añadió la llamada a <code>refreshSavedPrinters()</code> dentro del BroadcastReceiver al recibir <code>BOND_BONDED</code>:</p>
+        <pre><code>val bondReceiver = object : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        if (intent.action == BluetoothDevice.ACTION_BOND_STATE_CHANGED) {
+            val state = intent.getIntExtra(
+                BluetoothDevice.EXTRA_BOND_STATE, BluetoothDevice.ERROR
+            )
+            if (state == BluetoothDevice.BOND_BONDED) {
+                // Refresca el listado tras emparejamiento exitoso
+                refreshSavedPrinters()
+            }
+        }
+    }
+}</code></pre>
+
+        <h4>Archivos modificados</h4>
+        <ul>
+          <li><span class="file-ref">BluetoothPrinterScreen.kt</span> — BroadcastReceiver de emparejamiento</li>
+        </ul>
+
+        <div class="success"><strong>✅ Estado:</strong> Corregido. La lista se refresca automáticamente al completar el emparejamiento.</div>
+      </div>
+    </div>
+
+    <!-- FEAT : Botón Guardar -->
+    <div class="changelog-entry">
+      <div class="ch-header">
+        <span><strong>FEAT — Botón "Guardar" Explícito con Confirmación</strong></span>
+        <span><span class="tag tag-feat">feat</span> <span class="tag tag-docs">ux/seguridad</span></span>
+      </div>
+      <div class="ch-body">
+        <h4>Motivación</h4>
+        <p>Durante el escaneo activo de dispositivos Bluetooth, el sistema puede detectar múltiples dispositivos (auriculares, teléfonos, etc.) que no son impresoras Zebra admitidas. Sin una confirmación explícita, existía riesgo de guardar un dispositivo incorrecto accidentalmente.</p>
+
+        <h4>Implementación</h4>
+        <p>Se añade un botón "Guardar" explícito que solo se habilita tras validar correctamente el modelo del dispositivo. El comentario en el código fuente documenta el propósito de seguridad:</p>
+        <pre><code>// Se crea el botón "Guardar" para dar seguridad al usuario:
+// impide guardar dispositivos no deseados de forma accidental
+// durante el escaneo. Solo se habilita tras validar el modelo
+// mediante probeZebraPrinterModelByMacSdk.
+Button(
+    onClick  = { showSaveConfirmation = true },
+    enabled  = selectedDiscoveredPrinterMac.isNotBlank() &amp;&amp; !isValidatingPrinter,
+) { Text("Guardar impresora") }</code></pre>
+
+        <h4>Flujo del usuario</h4>
+        <ol>
+          <li>Iniciar escaneo de dispositivos BT (10 segundos)</li>
+          <li>Seleccionar dispositivo de la lista de descubiertos</li>
+          <li>Pulsar "Validar modelo" → consulta SGD → confirma RW420 o ZQ521</li>
+          <li>Pulsar "Guardar impresora" → AlertDialog de confirmación</li>
+          <li>Confirmar → la impresora se persiste en SQLite y aparece en la lista</li>
+        </ol>
+
+        <div class="success"><strong>✅ Estado:</strong> Implementado con diálogo de confirmación explícito.</div>
+      </div>
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ══════════════════════════════ 9. STACK TECNOLÓGICO ════════════════════════════ -->
+    <h1>9. Stack Tecnológico y Dependencias</h1>
+
+    <h2>9.1. Plataforma y Build</h2>
+    <table>
+      <thead><tr><th>Componente</th><th>Versión</th></tr></thead>
+      <tbody>
+        <tr><td>Lenguaje</td><td>Kotlin 2.2.10 — JVM 11</td></tr>
+        <tr><td>Build System</td><td>Gradle Kotlin DSL — AGP 9.2.0</td></tr>
+        <tr><td>minSdk</td><td>Android 12 (API 31)</td></tr>
+        <tr><td>targetSdk / compileSdk</td><td>Android 15 (API 35)</td></tr>
+        <tr><td>applicationId</td><td><code>com.oscar.sincarnet</code></td></tr>
+        <tr><td>versionName / versionCode</td><td>1.31.00 / 1</td></tr>
+        <tr><td>Orientación</td><td>Portrait fijo</td></tr>
+      </tbody>
+    </table>
+
+    <h2>9.2. UI y Framework</h2>
+    <table>
+      <thead><tr><th>Componente</th><th>Librería / Versión</th></tr></thead>
+      <tbody>
+        <tr><td>UI Toolkit</td><td>Jetpack Compose (BOM 2024.09.00)</td></tr>
+        <tr><td>Design System</td><td>Material Design 3</td></tr>
+        <tr><td>Ciclo de vida</td><td>lifecycle-runtime-ktx 2.6.1 · lifecycle-runtime-compose 2.8.0</td></tr>
+        <tr><td>Activity Compose</td><td>activity-compose 1.8.0</td></tr>
+        <tr><td>Reflexión</td><td>kotlin-reflect (alineada a Kotlin)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>9.3. Hardware y Comunicación</h2>
+    <table>
+      <thead><tr><th>Componente</th><th>Librería</th></tr></thead>
+      <tbody>
+        <tr><td>Impresión Zebra</td><td>CPCL + <code>zsdk_android_api.jar</code> (Zebra SDK, local)</td></tr>
+        <tr><td>DNI Electrónico</td><td><code>dniedroid-release.aar</code> + jmulticard 2.0 (local)</td></tr>
+        <tr><td>Cámara / Escáner</td><td>CameraX camera-core / camera2 / lifecycle / view — 1.3.4</td></tr>
+        <tr><td>Imagen EXIF</td><td>exifinterface 1.3.7</td></tr>
+        <tr><td>Localización</td><td>Google Play Services Location 21.0.1</td></tr>
+      </tbody>
+    </table>
+
+    <h2>9.4. Criptografía</h2>
+    <table>
+      <thead><tr><th>Librería</th><th>Versión</th><th>Motivo</th></tr></thead>
+      <tbody>
+        <tr><td><code>bcprov-jdk15on</code></td><td>1.50</td><td>Proveedor BouncyCastle para ASN.1 / criptografía de dniedroid</td></tr>
+        <tr><td><code>bcpkix-jdk15on</code></td><td>1.50</td><td>Módulo CMS/PKIX para firmas del chip DNI-e</td></tr>
+      </tbody>
+    </table>
+
+    <div class="warning">
+      <strong>⚠️ Versión de BouncyCastle:</strong> Se usa deliberadamente la versión 1.50 (<code>jdk15on</code>). Las versiones ≥ 1.70 eliminaron <code>DERObjectIdentifier</code> usada por <code>dniedroid</code>. Los JARs recortados <code>prov/pkix/core-1.5x.0.0</code> están excluidos del fileTree para evitar colisiones de clases.
+    </div>
+
+    <h2>9.5. Documentación y Testing</h2>
+    <table>
+      <thead><tr><th>Herramienta</th><th>Versión</th><th>Uso</th></tr></thead>
+      <tbody>
+        <tr><td>Dokka</td><td>V2 (2.0.0)</td><td>Generación documentación HTML desde KDoc</td></tr>
+        <tr><td>JUnit 4</td><td>4.13.2</td><td>Tests unitarios</td></tr>
+        <tr><td>org.json</td><td>20230227</td><td>Parsing JSON en tests JVM sin mocking de Android</td></tr>
+        <tr><td>Espresso</td><td>3.5.1</td><td>Tests de instrumentación UI</td></tr>
+      </tbody>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════ 10. COMPILACIÓN Y DISTRIBUCIÓN ═══════════════════════ -->
+    <h1>10. Compilación, Firma y Distribución</h1>
+
+    <h2>10.1. Comandos de Build</h2>
+    <table>
+      <thead><tr><th>Comando</th><th>Resultado</th></tr></thead>
+      <tbody>
+        <tr><td><code>./gradlew assembleDebug</code></td><td>APK de depuración en <code>app/build/outputs/apk/debug/</code></td></tr>
+        <tr><td><code>./gradlew assembleRelease</code></td><td>APK firmado de release en <code>app/build/outputs/apk/release/</code></td></tr>
+        <tr><td><code>./gradlew :app:testDebugUnitTest</code></td><td>Ejecuta la suite de tests unitarios</td></tr>
+        <tr><td><code>./gradlew :app:assembleDebug :app:testDebugUnitTest :app:publishDokkaToDocs</code></td><td>Validación técnica completa: build + tests + documentación</td></tr>
+      </tbody>
+    </table>
+
+    <h2>10.2. Configuración de Firma</h2>
+    <table>
+      <thead><tr><th>Fichero</th><th>Propósito</th><th>VCS</th></tr></thead>
+      <tbody>
+        <tr><td><code>keystore/sincarnet-release.jks</code></td><td>Keystore JKS con la clave de firma del release</td><td>✅ Versionado</td></tr>
+        <tr><td><code>keystore.properties</code></td><td>storeFile, storePassword, keyAlias, keyPassword</td><td>❌ Excluido (.gitignore)</td></tr>
+        <tr><td><code>app/build.gradle.kts</code></td><td>Bloque <code>signingConfigs</code> que carga las propiedades</td><td>✅ Versionado</td></tr>
+      </tbody>
+    </table>
+
+    <pre><code>// app/build.gradle.kts — bloque de firma
+signingConfigs {
+    if (keystorePropertiesFile.exists()) {
+        create("release") {
+            storeFile     = rootProject.file(keystoreProperties["storeFile"])
+            storePassword = keystoreProperties["storePassword"]
+            keyAlias      = keystoreProperties["keyAlias"]
+            keyPassword   = keystoreProperties["keyPassword"]
+        }
+    }
+}
+buildTypes {
+    release {
+        signingConfig  = signingConfigs.findByName("release")
+        isMinifyEnabled = false
+    }
+}</code></pre>
+
+    <h2>10.3. APK de Distribución</h2>
+    <p>El artefacto firmado para distribución directa se publica en la raíz del repositorio y se enlaza desde el README:</p>
+    <pre><code>SinCarnet_V.1.31.0.apk
+
+# Enlace directo de descarga:
+https://raw.githubusercontent.com/oscargines/SinCarnetAndroid/main/SinCarnet_V.1.31.0.apk</code></pre>
+
+    <h2>10.4. Requisitos de Entorno de Desarrollo</h2>
+    <table>
+      <thead><tr><th>Requisito</th><th>Versión Mínima</th></tr></thead>
+      <tbody>
+        <tr><td>Android Studio</td><td>Hedgehog 2023.1.1+</td></tr>
+        <tr><td>JDK</td><td>11 (requerido por Gradle)</td></tr>
+        <tr><td>Android SDK</td><td>API 31, 34 y 35 instaladas</td></tr>
+        <tr><td>Gradle</td><td>Versión en <code>gradle/wrapper/gradle-wrapper.properties</code></td></tr>
+        <tr><td><code>local.properties</code></td><td><code>sdk.dir</code> apuntando al SDK local</td></tr>
+        <tr><td><code>keystore.properties</code></td><td>Configurado para builds de release firmados</td></tr>
+      </tbody>
+    </table>
+
+    <div class="page-break"></div>
+
+    <!-- ══════════════════════════════ 11. DOKKA V2 ═══════════════════════════════════ -->
+    <h1>11. Generación de Documentación HTML — Dokka V2</h1>
+
+    <div class="section-intro">
+      <p>El proyecto genera documentación técnica navegable usando <strong>Dokka V2 (2.0.0)</strong>, procesando los comentarios KDoc del código fuente.</p>
+    </div>
+
+    <h2>11.1. Configuración en app/build.gradle.kts</h2>
+    <pre><code>// Plugin Dokka V2
+plugins { id("org.jetbrains.dokka") }
+
+// Source set documentado (visibilidades: public, internal, protected, private)
+dokka {
+    dokkaSourceSets.register("main") {
+        displayName.set("appMain")
+        sourceRoots.from(file("src/main/java"))
+        suppress.set(false)
+        documentedVisibilities.set(setOf(
+            VisibilityModifier.Public, VisibilityModifier.Internal,
+            VisibilityModifier.Protected, VisibilityModifier.Private
+        ))
+        skipDeprecated.set(false)
+        reportUndocumented.set(false)
+    }
+}
+
+// Tarea personalizada: genera y copia a docs/api/ (versionable)
+tasks.register&lt;Sync&gt;("publishDokkaToDocs") {
+    group = "documentation"
+    dependsOn("dokkaGeneratePublicationHtml")
+    from(layout.buildDirectory.dir("dokka/html"))
+    into(rootProject.layout.projectDirectory.dir("docs/api"))
+}</code></pre>
+
+    <h2>11.2. Comandos de Generación</h2>
+    <table>
+      <thead><tr><th>Comando</th><th>Resultado</th></tr></thead>
+      <tbody>
+        <tr><td><code>./gradlew :app:publishDokkaToDocs</code></td><td>Genera HTML y copia a <code>docs/api/</code> (recomendado)</td></tr>
+        <tr><td><code>./gradlew :app:dokkaGeneratePublicationHtml</code></td><td>Solo genera en <code>app/build/dokka/html/</code> (temporal)</td></tr>
+      </tbody>
+    </table>
+
+    <h2>11.3. Flujo de Publicación Git</h2>
+    <pre><code>./gradlew :app:publishDokkaToDocs
+git add docs/api README.md
+git commit -m "docs: regenera documentación Dokka V2 — v1.31.00"
+git push</code></pre>
+
+    <div class="note">
+      <strong>📌 Nota:</strong> La carpeta <code>docs/api/</code> está versionada en Git y es accesible como GitHub Pages. La carpeta <code>app/build/</code> es temporal y <strong>no debe subirse al repositorio</strong>.
+    </div>
+
+    <div class="page-break"></div>
+
+    <!-- ════════════════════════════ 12. CONVENCIONES KDOC ══════════════════════════════ -->
+    <h1>12. Convenciones KDoc y Mejores Prácticas</h1>
+
+    <div class="section-intro">
+      <p>Toda la documentación del proyecto sigue convenciones KDoc estandarizadas para mantener consistencia y legibilidad.</p>
+    </div>
+
+    <h2>12.1. Plantillas por Tipo de Elemento</h2>
+
+    <h3>Data Classes</h3>
+    <pre><code>/**
+ * Descripción breve del modelo de datos.
+ *
+ * @property campo1 Significado del campo.
+ * @property campo2 Significado del campo.
+ */
+data class MiModelo(val campo1: String, val campo2: Int)</code></pre>
+
+    <h3>Funciones Simples</h3>
+    <pre><code>/**
+ * Describe qué hace y en qué contexto se usa.
+ *
+ * @param param1 Descripción del parámetro.
+ * @return Qué devuelve la función.
+ * @throws IllegalStateException Cuándo se lanza.
+ * @see OtraClase Para ver relaciones.
+ */
+fun miFuncion(param1: String): Boolean</code></pre>
+
+    <h3>Funciones Complejas (con flujo documentado)</h3>
+    <pre><code>/**
+ * Descripción breve y propósito.
+ *
+ * **Flujo de ejecución**:
+ * 1. Paso 1
+ * 2. Paso 2
+ * 3. Paso 3
+ *
+ * **Ejemplo**:
+ * ```kotlin
+ * val res = funcionCompleja("valor")
+ * println(res)
+ * ```
+ *
+ * @param param1 Descripción
+ * @return Qué retorna
+ * @throws ExceptionType Cuándo se lanza
+ * @see ClaseRelacionada
+ */
+fun funcionCompleja(param1: String): String</code></pre>
+
+    <h3>Clases y Objects</h3>
+    <pre><code>/**
+ * Descripción general y propósito.
+ *
+ * **Responsabilidades**:
+ * 1. Responsabilidad 1
+ * 2. Responsabilidad 2
+ *
+ * **Patrón Arquitectónico**: Singleton / Manager / Repository
+ *
+ * @see OtraClase Dependencia relacionada
+ */
+class MiClase(val dep: Dependency)</code></pre>
+
+    <h3>Composables</h3>
+    <pre><code>/**
+ * Renderiza el componente visual.
+ *
+ * @param modifier Layout y estilo personalizables.
+ * @param onConfirm Callback al confirmar.
+ * @param onDismiss Callback al cerrar.
+ */
+@Composable
+fun MiComposable(
+    modifier: Modifier = Modifier,
+    onConfirm: () → Unit = {},
+    onDismiss: () → Unit = {}
+)</code></pre>
+
+    <h2>12.2. Etiquetas KDoc Soportadas</h2>
+    <table>
+      <thead><tr><th>Etiqueta</th><th>Uso</th><th>Ejemplo</th></tr></thead>
+      <tbody>
+        <tr><td><code>@param</code></td><td>Parámetros de función</td><td><code>@param mac Dirección MAC del dispositivo BT</code></td></tr>
+        <tr><td><code>@return</code></td><td>Valor devuelto</td><td><code>@return null si no se pudo conectar</code></td></tr>
+        <tr><td><code>@throws</code></td><td>Excepciones posibles</td><td><code>@throws IOException Si falla la conexión BT</code></td></tr>
+        <tr><td><code>@see</code></td><td>Referencias cruzadas</td><td><code>@see BluetoothPrinterUtils Para envío CPCL</code></td></tr>
+        <tr><td><code>@property</code></td><td>Propiedades de data class</td><td><code>@property mac Identificador único del dispositivo</code></td></tr>
+        <tr><td><code>@deprecated</code></td><td>Código obsoleto</td><td><code>@deprecated Usar nuevoMetodo() en su lugar</code></td></tr>
+      </tbody>
+    </table>
+
+    <h2>12.3. Mejores Prácticas</h2>
+    <ul>
+      <li><strong>Primera línea = resumen:</strong> Breve, directa, sin punto final</li>
+      <li><strong>Párrafos adicionales:</strong> Para algoritmos, flujos o comportamientos complejos</li>
+      <li><strong>Usar ejemplos:</strong> Bloques <code>```kotlin</code> demuestran el uso correcto</li>
+      <li><strong>Documentar excepciones:</strong> <code>@throws</code> informa a los consumidores de la API</li>
+      <li><strong>Referencias cruzadas:</strong> <code>@see</code> enlaza automáticamente componentes en Dokka HTML</li>
+      <li><strong>Mantener sincronizado:</strong> Actualizar KDoc al cambiar la implementación</li>
+      <li><strong>Comentarios de seguridad / decisión:</strong> Documentar el <em>por qué</em> de decisiones de diseño no obvias</li>
+    </ul>
+
+    <div class="page-break"></div>
+
+    <!-- ═══════════════════════════════ 13. CONCLUSIONES ══════════════════════════════ -->
+    <h1>13. Conclusiones y Próximos Pasos</h1>
+
+    <div class="section-intro">
+      <p>Este documento representa la <strong>guía técnica completa e imprimible</strong> del proyecto SinCarnet Android v1.31.00, compilada en un único artefacto profesional.</p>
+    </div>
+
+    <h2>13.1. Métricas de Documentación</h2>
+    <table>
+      <thead><tr><th>Métrica</th><th>Valor</th><th>Estado</th></tr></thead>
+      <tbody>
+        <tr><td>Archivos Kotlin documentados</td><td>48+ / 48+</td><td><span class="status-complete">✅ 100%</span></td></tr>
+        <tr><td>Líneas de KDoc</td><td>2 300+</td><td><span class="status-complete">✅ Completo</span></td></tr>
+        <tr><td>Pantallas Compose documentadas</td><td>26 / 26</td><td><span class="status-complete">✅ Completo</span></td></tr>
+        <tr><td>Storage Managers documentados</td><td>7 / 7</td><td><span class="status-complete">✅ Completo</span></td></tr>
+        <tr><td>Fases de documentación completadas</td><td>6 / 6</td><td><span class="status-complete">✅ Cerrado</span></td></tr>
+        <tr><td>Dokka HTML generado</td><td>V2 (2.0.0)</td><td><span class="status-complete">✅ Activo</span></td></tr>
+        <tr><td>Correcciones documentadas en Changelog</td><td>3 de v1.31.00</td><td><span class="status-fixed">📌 Registradas</span></td></tr>
+      </tbody>
+    </table>
+
+    <h2>13.2. Beneficios de la Documentación</h2>
+
+    <h3>Para Desarrolladores</h3>
+    <ul>
+      <li><strong>IDE IntelliSense completo:</strong> Ctrl+Q sobre cualquier símbolo muestra KDoc</li>
+      <li><strong>Ejemplos integrados:</strong> Bloques de código en KDoc demuestran el uso correcto</li>
+      <li><strong>Algoritmos documentados:</strong> Flujos complejos (PACE, CPCL, SGD) explicados paso a paso</li>
+      <li><strong>Referencias cruzadas:</strong> <code>@see</code> enlaza automáticamente en Dokka HTML</li>
+    </ul>
+
+    <h3>Para Mantenimiento y Calidad</h3>
+    <ul>
+      <li><strong>Contratos API explícitos:</strong> Parámetros, retornos y excepciones documentados</li>
+      <li><strong>Changelog estructurado:</strong> Historial de correcciones con causa y solución técnica</li>
+      <li><strong>Decisiones de diseño documentadas:</strong> Los comentarios de seguridad y de UX explican el <em>por qué</em></li>
+    </ul>
+
+    <h3>Para Nuevos Integrantes</h3>
+    <ul>
+      <li><strong>Onboarding acelerado:</strong> Esta guía ofrece visión completa del sistema en un único documento</li>
+      <li><strong>Dokka HTML navegable:</strong> Disponible en <code>docs/api/index.html</code></li>
+      <li><strong>README actualizado:</strong> Enlace directo de descarga del APK y comandos de build</li>
+    </ul>
+
+    <h2>13.3. Próximos Pasos Recomendados</h2>
+
+    <h3>Corto Plazo</h3>
+    <ol>
+      <li>Imprimir / guardar este documento como PDF: <kbd>Ctrl+P</kbd> → Guardar como PDF</li>
+      <li>Regenerar la documentación HTML: <code>./gradlew :app:publishDokkaToDocs</code></li>
+      <li>Mantener KDoc sincronizado con cada cambio en el código</li>
+    </ol>
+
+    <h3>Mediano Plazo</h3>
+    <ol>
+      <li>Ampliar la suite de tests unitarios para Storage Managers y generadores</li>
+      <li>Documentar nuevos componentes siguiendo las plantillas KDoc estándar</li>
+      <li>Actualizar esta guía en cada release significativo</li>
+    </ol>
+
+    <h3>Largo Plazo</h3>
+    <ol>
+      <li>Documentación como práctica obligatoria en cada PR</li>
+      <li>Code reviews que incluyan validación de KDoc actualizado</li>
+      <li>Publicar <code>docs/api/</code> como GitHub Pages para acceso externo</li>
+    </ol>
+
+    <h2>13.4. Referencias Técnicas</h2>
+    <table>
+      <thead><tr><th>Recurso</th><th>URL</th></tr></thead>
+      <tbody>
+        <tr><td>Kotlin KDoc Syntax</td><td>https://kotlinlang.org/docs/kotlin-doc.html</td></tr>
+        <tr><td>Dokka Official Docs</td><td>https://kotlin.github.io/dokka/</td></tr>
+        <tr><td>Android Architecture Guide</td><td>https://developer.android.com/guide/architecture</td></tr>
+        <tr><td>Jetpack Compose</td><td>https://developer.android.com/jetpack/compose</td></tr>
+        <tr><td>Zebra SDK — CPCL / SGD</td><td>https://techdocs.zebra.com/sdk/mobile/android/</td></tr>
+        <tr><td>CameraX</td><td>https://developer.android.com/training/camerax</td></tr>
+        <tr><td>dniedroid / jmulticard (Gov. España)</td><td>https://github.com/ctt-gob-es/jmulticard</td></tr>
+        <tr><td>BouncyCastle 1.50</td><td>https://www.bouncycastle.org/documentation/</td></tr>
+      </tbody>
+    </table>
+
+    <div class="divider"></div>
+
+    <p style="margin-top:15mm; padding-top:8mm; border-top:1px solid #ddd; font-size:9.5pt;">
+      <strong>Proyecto:</strong> SinCarnet Android &nbsp;|&nbsp;
+      <strong>Versión:</strong> 1.31.00 &nbsp;|&nbsp;
+      <strong>Lenguaje:</strong> Kotlin 100 % &nbsp;|&nbsp;
+      <strong>Fecha:</strong> 28 de Abril de 2026 &nbsp;|&nbsp;
+      <strong>Estado:</strong> <span class="status-complete">✅ DOCUMENTACIÓN COMPLETA</span>
+    </p>
+
+    <footer>
+      SinCarnet Android · Documentación Técnica Completa · v1.31.00 · Uso Interno · 2026
+    </footer>
+
+  </body>
+</html>

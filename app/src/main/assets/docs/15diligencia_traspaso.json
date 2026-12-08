@@ -1,0 +1,25 @@
+{
+  "documento": {
+    "titulo": "DILIGENCIA DE ENTREGA Y DE DELEGACIÓN DE GESTIONES TRAMITADOR",
+    "cuerpo": {
+      "descripcion": "Siendo las [[horaentrega]] del día [[fechaentrega]], la patrulla compuesta por los Guardias Civiles con TIP número [[instructor]] y [[secretario]] de identificación y unidad figuran en la portada, en calidad de Fuerza Actuante, hacen constar que, personados en dependencias de [[unidad]], hacen entrega de las presentes diligencias que constan de [[numerofoliosentrega]] folios, a una sola cara con portada."
+    },
+    "secciones": [
+      {
+        "contenido": "Por parte del Instructor/Tramitador, se incluye un anexo con la siguiente información adicional:\n[[anexo_companias]] Citaciones Compañías de Seguro\n[[anexo_titulares_vehiculos]] Citaciones Titulares vehículos\n[[anexo_titulares_vias]] Citaciones Titulares de las vías\n[[anexo_antecedentes_gc]] Antecedentes policiales Guardia Civil\n[[anexo_antecedentes_jpt]] Antecedentes Jefatura Provincial de Tráfico (JPT)\n[[anexo_extra1]] [[anexo_extra1_texto]]\n[[anexo_extra2]] [[anexo_extra2_texto]]"
+      },
+      {
+        "contenido": "Se realiza la entrega al Juzgado de Instrucción competente, de las presentes diligencias, con ambos Anexos por los siguientes medios:\n[[entrega_sede]] Personación en sede judicial\n[[entrega_correo]] Correo electrónico\n[[entrega_lexnet]] LEXNET"
+      },
+      {
+        "contenido": "Permitiéndome significarle, que se remite copia del presente Atestado al Ilmo. Señor Fiscal de la Audiencia Provincial de [[fiscal_provincia]] mediante:\n[[fiscal_sede]] Personación en sede judicial\n[[fiscal_correo]] Correo electrónico\n[[fiscal_lexnet]] LEXNET"
+      }
+    ],
+    "cierre": {
+      "texto": "Y para que conste, se extiende la presente diligencia en [[cierre_lugar]] a las [[cierre_hora]] horas del día [[cierre_fecha]], que es firmada por el instructor/tramitador."
+    },
+    "firma_final": {
+      "titulo": "Firma del Instructor/Tramitador"
+    }
+  }
+}

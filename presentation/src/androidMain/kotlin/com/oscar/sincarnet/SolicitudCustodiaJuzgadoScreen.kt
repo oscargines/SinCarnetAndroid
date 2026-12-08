@@ -24,6 +24,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
@@ -236,8 +237,8 @@ fun SolicitudCustodiaJuzgadoScreen(
                             .padding(top = 8.dp)
                             .align(Alignment.Top)
                     ) {
-                        AssetImage(
-                            assetPath = "icons/calendar.png",
+                        Icon(
+                            imageVector = CalendarMonthIcon,
                             contentDescription = stringResource(R.string.acta_traslado_select_date),
                             modifier = Modifier.fillMaxSize()
                         )

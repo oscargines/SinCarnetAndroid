@@ -13,7 +13,9 @@ class OcurrenciaDelitStorage(private val storage: PlatformStorage) {
         terminoMunicipal = storage.getString(KEY_TERMINO_MUNICIPAL, ""),
         fecha = storage.getString(KEY_FECHA, ""),
         hora = storage.getString(KEY_HORA, ""),
-        derechosInformacionMomento = storage.getString(KEY_DERECHOS_INFORMACION_MOMENTO, "")
+        derechosInformacionMomento = storage.getString(KEY_DERECHOS_INFORMACION_MOMENTO, ""),
+        calle = storage.getString(KEY_CALLE, ""),
+        numero = storage.getString(KEY_NUMERO, "")
     )
 
     fun saveCurrent(data: OcurrenciaDelitData) {
@@ -25,6 +27,8 @@ class OcurrenciaDelitStorage(private val storage: PlatformStorage) {
         storage.putString(KEY_FECHA, data.fecha)
         storage.putString(KEY_HORA, data.hora)
         storage.putString(KEY_DERECHOS_INFORMACION_MOMENTO, data.derechosInformacionMomento)
+        storage.putString(KEY_CALLE, data.calle)
+        storage.putString(KEY_NUMERO, data.numero)
     }
 
     fun clearCurrent() {
@@ -36,6 +40,8 @@ class OcurrenciaDelitStorage(private val storage: PlatformStorage) {
         storage.remove(KEY_FECHA)
         storage.remove(KEY_HORA)
         storage.remove(KEY_DERECHOS_INFORMACION_MOMENTO)
+        storage.remove(KEY_CALLE)
+        storage.remove(KEY_NUMERO)
     }
 
     private companion object {
@@ -47,5 +53,7 @@ class OcurrenciaDelitStorage(private val storage: PlatformStorage) {
         const val KEY_FECHA = "fecha"
         const val KEY_HORA = "hora"
         const val KEY_DERECHOS_INFORMACION_MOMENTO = "derechos_informacion_momento"
+        const val KEY_CALLE = "calle"
+        const val KEY_NUMERO = "numero"
     }
 }

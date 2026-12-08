@@ -52,6 +52,8 @@ kotlin {
             implementation(project(":data"))
 
             implementation(libs.androidx.core.ktx)
+            // OpenStreetMap via osmdroid
+            implementation("org.osmdroid:osmdroid-android:5.6.3")
             implementation(libs.androidx.lifecycle.runtime.ktx)
             implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.6")
             implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -60,6 +62,8 @@ kotlin {
             implementation("androidx.compose.ui:ui-graphics:1.7.6")
             implementation("androidx.compose.ui:ui-tooling-preview:1.7.6")
             implementation("androidx.compose.material3:material3:1.3.1")
+            // Iconos Material Symbols (Icons.Outlined.Map, MyLocation, …)
+            implementation("androidx.compose.material:material-icons-extended:1.7.6")
             implementation("org.jetbrains.kotlin:kotlin-reflect")
             implementation(libs.koin.android)
             implementation(libs.koin.compose)

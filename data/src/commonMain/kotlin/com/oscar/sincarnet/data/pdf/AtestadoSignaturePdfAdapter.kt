@@ -8,6 +8,8 @@ const val SIGNER_INSTRUCTOR = "instructor"
 const val SIGNER_SECRETARY = "secretary"
 const val SIGNER_INVESTIGATED = "investigated"
 const val SIGNER_SECOND_DRIVER = "second_driver"
+/** Firma del instructor/tramitador del «Traspaso de Diligencias». */
+const val SIGNER_TRAMITADOR = "tramitador"
 const val NO_DESEA_FIRMAR_TEXT = "NO DESEA FIRMAR"
 
 /**
