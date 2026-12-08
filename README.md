@@ -26,7 +26,7 @@
 ### v1.68.1 - Corrección de inicio en compilaciones Release
 - Se corrigen en el manifiesto los nombres completos de `MainActivity` y `SinCarnetApplication` para que coincidan con el paquete real de las clases aunque el `namespace` de la aplicación sea distinto.
 - Se evita que R8 elimine las clases de entrada necesarias para iniciar la aplicación desde el AAB de Google Play.
-- Se incrementa `versionCode` a 10 para permitir la actualización en Google Play.
+- Se establece `versionCode` 11 para la publicación en Google Play.
 
 ### v1.68.0 - Documentos complementarios y traspaso de diligencias por QR
 - Nuevo hub "Documentos Complementarios" en Toma de datos, con el Acta de Protección de Datos (plantilla `14acta_proteccion_datos.json`): impresión Zebra y PDF A4 con el formato común de diligencias.

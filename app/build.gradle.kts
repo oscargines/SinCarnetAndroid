@@ -24,7 +24,7 @@ android {
         // Android 16 (API 36): requisito de Google Play para subir apps
         // nuevas o actualizaciones desde el 31/08/2026.
         targetSdk = 36
-        versionCode = 10
+        versionCode = 11
         versionName = "1.68.1"
 
         // Mitigacion temporal Android 16KB page size:
@@ -66,6 +66,9 @@ android {
             signingConfig = signingConfigs.findByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -78,6 +81,9 @@ android {
         create("play") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.findByName("play")
+            ndk {
+                debugSymbolLevel = "SYMBOL_TABLE"
+            }
             // Los módulos de biblioteca no tienen build type "play": usan "release".
             matchingFallbacks += listOf("release")
         }
