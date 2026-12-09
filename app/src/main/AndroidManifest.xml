@@ -40,15 +40,16 @@
             android:launchMode="singleTop"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.SinCarnet">
+            <!--
+                Sin intent-filter NFC (ACTION_TAG_DISCOVERED): la lectura se hace
+                exclusivamente vía ReaderMode bajo demanda. El filtro impedía que
+                Android 16 mostrara la lista "Launch via NFC" y permitía que un
+                Tag entrara por onNewIntent en paralelo a ReaderMode.
+            -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
 
                 <category android:name="android.intent.category.LAUNCHER" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.nfc.action.TAG_DISCOVERED" />
-
-                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

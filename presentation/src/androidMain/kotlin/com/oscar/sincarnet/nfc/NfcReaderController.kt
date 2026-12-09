@@ -9,8 +9,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 val LocalNfcReaderController = staticCompositionLocalOf<NfcReaderController> {
     object : NfcReaderController {
-        override fun enableNfcReaderModeForDniRead() {
-            // No-op por defecto; MainActivity debe proveer la implementación real
+        override fun enableNfcReaderModeForDniRead(): NfcAvailability {
+            // Sin implementación real no hay lector disponible.
+            return NfcAvailability.UNSUPPORTED
         }
         override fun disableNfcReaderModeForDniRead() {
             // No-op por defecto

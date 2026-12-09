@@ -24,8 +24,8 @@ android {
         // Android 16 (API 36): requisito de Google Play para subir apps
         // nuevas o actualizaciones desde el 31/08/2026.
         targetSdk = 36
-        versionCode = 11
-        versionName = "1.68.1"
+        versionCode = 13
+        versionName = "1.68.2"
 
         // Mitigacion temporal Android 16KB page size:
         // evitamos empaquetar binarios x86/x86_64 (los que estan reportando

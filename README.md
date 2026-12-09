@@ -7,7 +7,7 @@
 [![Platform](https://img.shields.io/badge/Platform-Android%2012%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com)
 [![Kotlin](https://img.shields.io/badge/Language-Kotlin-7F52FF?logo=kotlin&logoColor=white)](https://kotlinlang.org)
 [![Compose](https://img.shields.io/badge/UI-Jetpack%20Compose-4285F4?logo=jetpackcompose&logoColor=white)](https://developer.android.com/jetpack/compose)
-[![Version](https://img.shields.io/badge/Version-1.68.1-blue)](app/build.gradle.kts)
+[![Version](https://img.shields.io/badge/Version-1.68.2-blue)](app/build.gradle.kts)
 [![Docs](https://img.shields.io/badge/API%20Docs-Dokka%20V2-orange)](docs/api/index.html)
 [![License](https://img.shields.io/badge/License-Uso%20interno-lightgrey)](#licencia-y-uso)
 
@@ -22,6 +22,17 @@
 > El último APK firmado disponible para descarga directa es la versión 1.68.0. La versión 1.68.1 se prepara para su distribución mediante Google Play.
 
 ## 🛠️ Cambios implementados (última actualización)
+
+### v1.68.2 - Estabilidad de lectura NFC y escáner CAN
+- **NFC - primer intento tras instalar (error de permisos)**: se eliminó el uso de un `Tag` almacenado, que en Android queda obsoleto y lanza `SecurityException: Permission Denial: Tag is out of date`. El tag detectado ahora se entrega de forma inmediata por un canal (`NfcTagRepository`) y `NfcDniReader` clasifica los fallos en `NfcReadFailure`.
+- **NFC - mensajes de error localizados**: el usuario ya nunca ve el texto crudo de una excepción; los errores se muestran con recursos de cadena (`NfcUiError`), incluido el caso "Tag caducado" (*"El documento se ha movido o retirado durante la lectura..."*).
+- **NFC - sin cuelgues**: `enableNfcReaderModeForDniRead()` devuelve `NfcAvailability` (`READY`/`DISABLED`/`UNSUPPORTED`/`ERROR`); si el lector no puede activarse se avisa en el diálogo CAN y no se abre la espera. Nueva espera con timeout de 60 s que cierra la sesión y desactiva `ReaderMode`.
+- **NFC - sin intent-filter**: se elimina `android.nfc.action.TAG_DISCOVERED` del manifiesto. La lectura es exclusivamente vía `ReaderMode` bajo demanda; desaparece la apertura automática de la app al acercar cualquier tag y el aviso "Launch via NFC" de Android 16.
+- **Escáner CAN de cámara**: analizador de frames aislado con garantías de ciclo de vida (`ImageProxy` siempre cerrado, `isProcessing` siempre liberado, callbacks de ML Kit en el executor principal, sin bloqueos en `onDispose`, `unbind` concreto en lugar de `unbindAll`).
+- **Escáner CAN - diálogos**: el diálogo del CAN ya no queda compuesto mientras la cámara está abierta (se acabaron las dos ventanas anidadas) y los errores de cámara/OCR se muestran en un panel dentro del propio diálogo, con opción de reintento o cierre manual.
+- **Escáner CAN - permisos**: al denegar el permiso de forma permanente aparece "Abrir ajustes" y el permiso se revalida al volver a la app.
+- **Dependencias**: CameraX actualizado de 1.4.1 a 1.6.2 (correcciones de congelamiento de preview y crashes en dispositivos recientes).
+- Se establece `versionCode` 12 para la publicación en Google Play.
 
 ### v1.68.1 - Corrección de inicio en compilaciones Release
 - Se corrigen en el manifiesto los nombres completos de `MainActivity` y `SinCarnetApplication` para que coincidan con el paquete real de las clases aunque el `namespace` de la aplicación sea distinto.

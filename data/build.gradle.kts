@@ -82,10 +82,10 @@ kotlin {
             implementation("com.google.zxing:core:3.5.3")
 
             // CameraX (api para que las screens en :app puedan usar los tipos directamente)
-            api("androidx.camera:camera-core:1.4.1")
-            api("androidx.camera:camera-camera2:1.4.1")
-            api("androidx.camera:camera-lifecycle:1.4.1")
-            api("androidx.camera:camera-view:1.4.1")
+            api("androidx.camera:camera-core:1.6.2")
+            api("androidx.camera:camera-camera2:1.6.2")
+            api("androidx.camera:camera-lifecycle:1.6.2")
+            api("androidx.camera:camera-view:1.6.2")
             api("androidx.exifinterface:exifinterface:1.4.1")
 
             // Fused Location Provider (api para que las screens en :app puedan usar LocationServices)

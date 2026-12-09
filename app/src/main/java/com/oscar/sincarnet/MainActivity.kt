@@ -3,7 +3,6 @@ package com.oscar.sincarnet
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.nfc.NfcAdapter
-import android.nfc.Tag
 import android.os.Bundle
 import android.util.Log
 import android.widget.Toast
@@ -32,6 +31,7 @@ import com.oscargines.sincarnet.R
 import com.oscar.sincarnet.data.datasource.nfc.NfcTagRepository
 import com.oscar.sincarnet.navigation.NavGraph
 import com.oscar.sincarnet.nfc.LocalNfcReaderController
+import com.oscar.sincarnet.nfc.NfcAvailability
 import com.oscar.sincarnet.nfc.NfcReaderController
 import com.oscar.sincarnet.presentation.R as PresentationR
 import com.oscar.sincarnet.ui.theme.SinCarnetTheme
@@ -83,11 +83,17 @@ class MainActivity : ComponentActivity(), NfcReaderController {
         super.onCreate(savedInstanceState)
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
         logNfcAdapterState("onCreate")
-        processNfcIntent(intent)
         enableEdgeToEdge()
         setContent {
             SinCarnetAppContent()
         }
+    }
+
+    override fun onDestroy() {
+        // Liberar ReaderMode si la Activity muere con una lectura en curso.
+        runCatching { nfcAdapter?.disableReaderMode(this) }
+            .onFailure { Log.w(NFC_LOG_TAG, "disableReaderMode en onDestroy falló: ${it.message}") }
+        super.onDestroy()
     }
 
     /**
@@ -208,17 +214,6 @@ class MainActivity : ComponentActivity(), NfcReaderController {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // CICLO DE VIDA - onNewIntent
-    // ─────────────────────────────────────────────────────────────────────────
-
-    override fun onNewIntent(intent: Intent) {
-        super.onNewIntent(intent)
-        Log.d(NFC_LOG_TAG, "onNewIntent() action=${intent.action}")
-        setIntent(intent)
-        processNfcIntent(intent)
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // CICLO DE VIDA - onResume
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -238,35 +233,6 @@ class MainActivity : ComponentActivity(), NfcReaderController {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // PROCESAMIENTO DE INTENTS NFC
-    // ─────────────────────────────────────────────────────────────────────────
-
-    private fun processNfcIntent(intent: Intent?) {
-        if (intent == null) {
-            Log.d(NFC_LOG_TAG, "processNfcIntent intent=null")
-            return
-        }
-        val action = intent.action
-        if (action.isNullOrBlank()) {
-            Log.d(NFC_LOG_TAG, "processNfcIntent sin action")
-            return
-        }
-        Log.d(NFC_LOG_TAG, "processNfcIntent action=$action")
-        if (
-            action == NfcAdapter.ACTION_TAG_DISCOVERED ||
-            action == NfcAdapter.ACTION_TECH_DISCOVERED ||
-            action == NfcAdapter.ACTION_NDEF_DISCOVERED
-        ) {
-            val tag = intent.getParcelableExtra<Tag>(NfcAdapter.EXTRA_TAG)
-            val uid = tag?.id?.joinToString(":") { "%02X".format(it) }
-            Log.i(NFC_LOG_TAG, "Tag detectado uid=${uid ?: "<null>"} techs=${tag?.techList?.joinToString() ?: "<none>"}")
-            NfcTagRepository.update(tag)
-        } else {
-            Log.d(NFC_LOG_TAG, "Intent no NFC recibido: $action")
-        }
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // ESTADO Y CONFIGURACIÓN NFC
     // ─────────────────────────────────────────────────────────────────────────
 
@@ -277,29 +243,6 @@ class MainActivity : ComponentActivity(), NfcReaderController {
         Log.d(NFC_LOG_TAG, "$origin nfcAdapterPresent=${adapter != null} nfcEnabled=$enabled currentIntentAction=${intent?.action}")
     }
 
-    private fun enableNfcReaderMode() {
-        val adapter = nfcAdapter ?: return
-        if (!adapter.isEnabled) {
-            Log.w(NFC_LOG_TAG, "enableNfcReaderMode omitido: NFC desactivado")
-            return
-        }
-
-        val flags = NfcAdapter.FLAG_READER_NFC_A or
-            NfcAdapter.FLAG_READER_NFC_B or
-            NfcAdapter.FLAG_READER_SKIP_NDEF_CHECK
-        val options = Bundle().apply {
-            putInt(NfcAdapter.EXTRA_READER_PRESENCE_CHECK_DELAY, 300)
-        }
-        Log.d(NFC_LOG_TAG, "enableReaderMode flags=$flags")
-        adapter.enableReaderMode(this, readerCallback, flags, options)
-    }
-
-    private fun disableNfcReaderMode() {
-        val adapter = nfcAdapter ?: return
-        Log.d(NFC_LOG_TAG, "disableReaderMode")
-        adapter.disableReaderMode(this)
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // CONTROL NFC BAJO DEMANDA (para lectura de DNI)
     // ─────────────────────────────────────────────────────────────────────────
@@ -307,12 +250,20 @@ class MainActivity : ComponentActivity(), NfcReaderController {
     /**
      * Activa el modo lector NFC para lectura de DNI electrónico.
      * Debe llamarse solo cuando el usuario inicia explícitamente la lectura.
+     *
+     * @return [NfcAvailability.READY] solo si ReaderMode quedó habilitado;
+     * en cualquier otro caso la capa de presentación mostrará el motivo.
      */
-    override fun enableNfcReaderModeForDniRead() {
-        val adapter = nfcAdapter ?: return
+    override fun enableNfcReaderModeForDniRead(): NfcAvailability {
+        val adapter = nfcAdapter ?: NfcAdapter.getDefaultAdapter(this).also { nfcAdapter = it }
+        if (adapter == null) {
+            val hasNfc = packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_NFC)
+            Log.w(NFC_LOG_TAG, "enableNfcReaderModeForDniRead: adaptador nulo hasNfcFeature=$hasNfc")
+            return if (hasNfc) NfcAvailability.ERROR else NfcAvailability.UNSUPPORTED
+        }
         if (!adapter.isEnabled) {
             Log.w(NFC_LOG_TAG, "enableNfcReaderModeForDniRead omitido: NFC desactivado")
-            return
+            return NfcAvailability.DISABLED
         }
 
         val flags = NfcAdapter.FLAG_READER_NFC_A or
@@ -326,9 +277,14 @@ class MainActivity : ComponentActivity(), NfcReaderController {
             "enableReaderModeForDniRead flags=$flags presenceDelayMs=300 " +
                 "thread=${Thread.currentThread().name} adapterEnabled=${adapter.isEnabled}"
         )
-        runCatching { adapter.enableReaderMode(this, readerCallback, flags, options) }
-            .onSuccess { Log.i(NFC_LOG_TAG, "ReaderMode habilitado para lectura DNI") }
-            .onFailure { Log.e(NFC_LOG_TAG, "No se pudo habilitar ReaderMode para lectura DNI", it) }
+        return try {
+            adapter.enableReaderMode(this, readerCallback, flags, options)
+            Log.i(NFC_LOG_TAG, "ReaderMode habilitado para lectura DNI")
+            NfcAvailability.READY
+        } catch (t: Throwable) {
+            Log.e(NFC_LOG_TAG, "No se pudo habilitar ReaderMode para lectura DNI", t)
+            NfcAvailability.ERROR
+        }
     }
 
     /**

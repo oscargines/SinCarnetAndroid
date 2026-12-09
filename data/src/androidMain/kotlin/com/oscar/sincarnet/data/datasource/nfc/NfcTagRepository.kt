@@ -3,52 +3,81 @@ package com.oscar.sincarnet.data.datasource.nfc
 import android.nfc.Tag
 import android.util.Log
 import com.oscar.sincarnet.domain.model.NfcTagDebugInfo
+import kotlinx.coroutines.channels.Channel
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * Repositorio singleton que almacena la etiqueta NFC detectada más recientemente.
+ * Etiqueta NFC detectada junto con el instante de captura.
  *
- * Utiliza [AtomicReference] para thread-safety en operaciones de lectura/escritura.
- * Es principalmente utilizado por [MainActivity] para capturar etiquetas en ReaderMode
- * y por [NfcDniReader] para acceder a la etiqueta actual cuando se solicita lectura de DNI.
+ * El objeto [tag] debe entregarse inmediatamente al lector. Un [Tag] de
+ * Android queda obsoleto cuando el servicio NFC vuelve a descubrir la
+ * etiqueta; por eso no debe almacenarse indefinidamente a la espera de una
+ * lectura.
+ *
+ * @param tag Etiqueta detectada por ReaderMode
+ * @param capturedAtMillis Marca temporal de captura (`System.currentTimeMillis`)
+ */
+data class CapturedTag(
+    val tag: Tag,
+    val capturedAtMillis: Long
+)
+
+/**
+ * Repositorio singleton que transporta la etiqueta NFC detectada en ReaderMode
+ * hasta el consumidor de la lectura.
+ *
+ * Utiliza un canal con capacidad de un elemento (`CONFLATED`) para que:
+ * - El callback de ReaderMode nunca se bloquee.
+ * - Solo se conserve la detección más reciente.
+ * - El consumidor espere de forma suspendida, sin polling.
  *
  * El flujo típico es:
- * 1. MainActivity configura ReaderMode y detecta etiqueta → [update]
- * 2. Usuario toca "Leer DNI" → [getLatest] + [NfcDniReader.read]
- * 3. Después de procesar → [clear] para limpiar la referencia
+ * 1. MainActivity activa ReaderMode y recibe el tag en [update].
+ * 2. La capa de presentación espera en [nextTag] y lanza la lectura.
+ * 3. Antes de cada intento se invoca [clear] para descartar detecciones previas.
  */
 object NfcTagRepository {
     private const val TAG = "NfcTagRepo"
+
+    private val tagChannel = Channel<CapturedTag>(Channel.CONFLATED)
+
     private val latestTagRef = AtomicReference<Tag?>(null)
     private val latestTagMillisRef = AtomicReference<Long>(0L)
 
     /**
-     * Actualiza el repositorio con una nueva etiqueta NFC detectada.
+     * Publica una etiqueta NFC detectada.
      *
-     * Registra en log el UID y las tecnologías de la etiqueta. Si se recibe null,
-     * emite una advertencia pero no actualiza el repositorio.
+     * Si había una detección sin consumir, se sustituye por esta.
      *
-     * @param tag Etiqueta NFC detectada, o null (será ignorado con advertencia).
+     * @param tag Etiqueta detectada o null (será ignorada con advertencia).
      */
     fun update(tag: Tag?) {
-        if (tag != null) {
-            val now = System.currentTimeMillis()
-            latestTagRef.set(tag)
-            latestTagMillisRef.set(now)
-            val uid = tag.id?.joinToString(":") { "%02X".format(it) }.orEmpty()
-            Log.i(TAG, "update() uid=$uid techs=${tag.techList.joinToString()} timestamp=$now")
-        } else {
+        if (tag == null) {
             Log.w(TAG, "update() recibido tag=null (ignorado)")
+            return
         }
+        val now = System.currentTimeMillis()
+        latestTagRef.set(tag)
+        latestTagMillisRef.set(now)
+        tagChannel.trySend(CapturedTag(tag = tag, capturedAtMillis = now))
+        val uid = tag.id?.joinToString(":") { "%02X".format(it) }.orEmpty()
+        Log.i(TAG, "update() uid=$uid techs=${tag.techList.joinToString()} timestamp=$now")
     }
 
     /**
-     * Obtiene la etiqueta NFC más recientemente detectada.
+     * Espera de forma suspendida la siguiente etiqueta detectada.
      *
-     * Registra en log información de depuración sobre la etiqueta
-     * (si existe, UID, tecnologías, antigüedad).
+     * Si no hay consumidor activo, la última detección queda retenida en el
+     * canal hasta que se invoque [clear] o se consuma.
      *
-     * @return Etiqueta NFC almacenada, o null si no hay ninguna.
+     * @return Etiqueta recién detectada
+     */
+    suspend fun nextTag(): CapturedTag = tagChannel.receive()
+
+    /**
+     * Obtiene la etiqueta NFC más recientemente detectada sin consumirla del canal.
+     *
+     * @return Etiqueta almacenada o null si no hay ninguna.
      */
     fun getLatest(): Tag? {
         val tag = latestTagRef.get()
@@ -58,22 +87,20 @@ object NfcTagRepository {
     }
 
     /**
-     * Limpia la referencia a la etiqueta NFC actual.
-     *
-     * Se invoca típicamente después de completar una operación NFC
-     * (lectura de DNI, lectura de datos, etc.).
+     * Limpia el estado y descarta cualquier detección pendiente en el canal.
+     * Debe invocarse antes de iniciar un nuevo intento de lectura.
      */
     fun clear() {
         latestTagRef.set(null)
         latestTagMillisRef.set(0L)
+        while (tagChannel.tryReceive().isSuccess) {
+            // Descartar detecciones anteriores al nuevo intento
+        }
         Log.i(TAG, "clear() repositorio NFC reiniciado")
     }
 
     /**
      * Obtiene información de depuración sobre la etiqueta NFC actual.
-     *
-     * Incluye UID, tecnologías, antigüedad y timestamp de captura.
-     * Útil para logging y diagnóstico de problemas NFC.
      *
      * @return Estructura con información de depuración.
      */

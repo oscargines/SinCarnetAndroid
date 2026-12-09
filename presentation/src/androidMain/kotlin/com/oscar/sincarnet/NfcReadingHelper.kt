@@ -2,12 +2,12 @@ package com.oscar.sincarnet
 
 import android.nfc.Tag
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -29,21 +29,39 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.oscar.sincarnet.data.datasource.nfc.NfcDniReader
+import com.oscar.sincarnet.data.datasource.nfc.NfcReadException
+import com.oscar.sincarnet.data.datasource.nfc.NfcReadFailure
 import com.oscar.sincarnet.data.datasource.nfc.NfcTagRepository
 import com.oscar.sincarnet.domain.model.NfcDniPersonData
+import com.oscar.sincarnet.nfc.NfcAvailability
 import com.oscar.sincarnet.presentation.R
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.atomic.AtomicBoolean
 
 private const val NFC_LOG_TAG = "NfcReadingHelper"
+
+/** Tiempo máximo de espera del documento (ms) antes de mostrar timeout. */
+private const val NFC_WAIT_TIMEOUT_MS = 60_000L
+
+/**
+ * Error NFC representado por un recurso de cadenas.
+ *
+ * Nunca se muestra al usuario el texto crudo de una excepción (por ejemplo,
+ * `SecurityException: Permission Denial: Tag is out of date`); solo recursos
+ * localizados. El detalle completo va a logcat.
+ *
+ * @param messageRes Recurso de cadena localizado a mostrar
+ */
+data class NfcUiError(@param:StringRes val messageRes: Int)
 
 class NfcReadingHelper(
     private val showCanDialogState: MutableState<Boolean>,
     private val canCodeState: MutableState<String>,
     private val canCodeErrorState: MutableState<String>,
-    private val nfcReadErrorState: MutableState<String?>,
+    private val nfcReadErrorState: MutableState<NfcUiError?>,
     private val pendingNfcDataState: MutableState<NfcDniPersonData?>,
     private val showNfcScanDialogState: MutableState<Boolean>,
     private val isReadingNfcState: MutableState<Boolean>,
@@ -53,18 +71,22 @@ class NfcReadingHelper(
     private val nfcScanStartedAtMillisState: MutableState<Long>,
     private val scope: kotlinx.coroutines.CoroutineScope,
     private val canInvalidMessage: String,
-    private val nfcMissingLibraryMessage: String,
-    private val nfcReadErrorTitle: String,
-    private val onEnableNfcReader: () -> Unit,
+    private val nfcDisabledMessage: String,
+    private val nfcUnsupportedMessage: String,
+    private val nfcEnableErrorMessage: String,
+    private val onEnableNfcReader: () -> NfcAvailability,
     private val onDisableNfcReader: () -> Unit
 ) {
     val showCanDialog: Boolean by showCanDialogState
     val canCode: String by canCodeState
     val canCodeError: String by canCodeErrorState
-    val nfcReadError: String? by nfcReadErrorState
+    val nfcReadError: NfcUiError? by nfcReadErrorState
     val pendingNfcData: NfcDniPersonData? by pendingNfcDataState
     val showNfcScanDialog: Boolean by showNfcScanDialogState
     val isReadingNfc: Boolean by isReadingNfcState
+
+    /** Evita lecturas NFC concurrentes (un solo intento a la vez). */
+    private val readInProgress = AtomicBoolean(false)
 
     fun startCanDialog() {
         showCanDialogState.value = true
@@ -83,8 +105,17 @@ class NfcReadingHelper(
         pendingCanForNfcState.value = code
         pendingAttemptIdState.value = attemptId
         nfcScanStartedAtMillisState.value = System.currentTimeMillis()
+        // Descartar detecciones previas antes de habilitar ReaderMode.
         NfcTagRepository.clear()
-        onEnableNfcReader()
+
+        // Si el lector no puede activarse, se avisa en el propio diálogo CAN
+        // y no se abre la espera (evita quedarse colgado sin tag).
+        val availability = onEnableNfcReader()
+        if (availability != NfcAvailability.READY) {
+            canCodeErrorState.value = availability.toUserMessage()
+            return
+        }
+
         waitingForNfcTagState.value = true
         showCanDialogState.value = false
         showNfcScanDialogState.value = true
@@ -99,6 +130,7 @@ class NfcReadingHelper(
         showCanDialogState.value = false
         canCodeState.value = ""
         canCodeErrorState.value = ""
+        NfcTagRepository.clear()
         onDisableNfcReader()
     }
 
@@ -112,8 +144,8 @@ class NfcReadingHelper(
      */
     fun retryScan() {
         val can = pendingCanForNfcState.value
+        clearError()
         if (can.isBlank()) {
-            clearError()
             startCanDialog()
             return
         }
@@ -122,9 +154,19 @@ class NfcReadingHelper(
         NfcTagRepository.clear()
         pendingAttemptIdState.value = attemptId
         nfcScanStartedAtMillisState.value = System.currentTimeMillis()
-        nfcReadErrorState.value = null
-        onEnableNfcReader()
+
+        val availability = onEnableNfcReader()
+        if (availability != NfcAvailability.READY) {
+            // Volver al diálogo CAN con el motivo del fallo.
+            showNfcScanDialogState.value = false
+            waitingForNfcTagState.value = false
+            showCanDialogState.value = true
+            canCodeErrorState.value = availability.toUserMessage()
+            return
+        }
+
         waitingForNfcTagState.value = true
+        showCanDialogState.value = false
         showNfcScanDialogState.value = true
     }
 
@@ -138,13 +180,15 @@ class NfcReadingHelper(
     }
 
     fun startNfcRead(attemptId: String, can: String, tag: Tag) {
+        if (!readInProgress.compareAndSet(false, true)) {
+            Log.w(NFC_LOG_TAG, "[$attemptId] Lectura ya en curso; se ignora el tag detectado")
+            return
+        }
         val uid = tag.id?.joinToString(":") { "%02X".format(it) }
-        val debugInfo = NfcTagRepository.debugInfo()
         Log.i(
             NFC_LOG_TAG,
             "[$attemptId] Inicio lectura con tag uid=${uid ?: "<null>"} techs=${tag.techList.joinToString()} " +
-                "thread=${Thread.currentThread().name} capturedAt=${debugInfo.capturedAtMillis} " +
-                "ageMs=${debugInfo.ageMs} hasTag=${debugInfo.hasTag}"
+                "thread=${Thread.currentThread().name} capturedAt=${System.currentTimeMillis()}"
         )
         waitingForNfcTagState.value = false
         showNfcScanDialogState.value = false
@@ -160,19 +204,16 @@ class NfcReadingHelper(
                     pendingNfcDataState.value = it
                 }.onFailure { throwable ->
                     val rootCause = generateSequence(throwable) { it.cause }.last()
+                    // El texto crudo solo a logcat; al usuario, recurso localizado.
                     Log.e(
                         NFC_LOG_TAG,
                         "[$attemptId] Lectura NFC fallida: type=${throwable.javaClass.name}, message=${throwable.message}, rootType=${rootCause.javaClass.name}, rootMessage=${rootCause.message}",
                         throwable
                     )
-                    nfcReadErrorState.value = if (throwable is ClassNotFoundException) {
-                        nfcMissingLibraryMessage
-                    } else {
-                        throwable.message ?: nfcReadErrorTitle
-                    }
-                    Log.w(NFC_LOG_TAG, "[$attemptId] Mensaje mostrado al usuario: '${nfcReadErrorState.value}'")
+                    nfcReadErrorState.value = NfcUiError(throwable.toNfcMessageRes())
                 }
             } finally {
+                readInProgress.set(false)
                 isReadingNfcState.value = false
                 NfcTagRepository.clear()
                 // La sesión de transporte ya terminó; ahora sí se puede cerrar ReaderMode.
@@ -180,30 +221,58 @@ class NfcReadingHelper(
             }
         }
     }
+
+    private fun NfcAvailability.toUserMessage(): String = when (this) {
+        NfcAvailability.DISABLED -> nfcDisabledMessage
+        NfcAvailability.UNSUPPORTED -> nfcUnsupportedMessage
+        NfcAvailability.ERROR -> nfcEnableErrorMessage
+        NfcAvailability.READY -> ""
+    }
+}
+
+/** Traduce una excepción de lectura a recurso de cadena localizado. */
+private fun Throwable.toNfcMessageRes(): Int = when (this) {
+    is NfcReadException -> when (failure) {
+        NfcReadFailure.CARD_REJECTED -> R.string.nfc_read_error_card
+        NfcReadFailure.PACE_SECURITY -> R.string.nfc_read_error_pace
+        NfcReadFailure.TAG_LOST -> R.string.nfc_read_error_tag_lost
+        NfcReadFailure.TAG_OUT_OF_DATE -> R.string.nfc_read_error_tag_out_of_date
+        NfcReadFailure.MISSING_LIBRARY -> R.string.nfc_read_error_missing_library
+        NfcReadFailure.ISO_DEP_UNAVAILABLE -> R.string.nfc_read_error_iso_dep
+        NfcReadFailure.DOCUMENT_DATA_UNAVAILABLE -> R.string.nfc_read_error_data
+        NfcReadFailure.UNKNOWN -> R.string.nfc_read_error_generic
+    }
+    is ClassNotFoundException -> R.string.nfc_read_error_missing_library
+    else -> R.string.nfc_read_error_generic
 }
 
 @Composable
 fun rememberNfcReadingHelper(
     onDataRead: (NfcDniPersonData) -> Unit,
-    onEnableNfcReader: () -> Unit,
+    onEnableNfcReader: () -> NfcAvailability,
     onDisableNfcReader: () -> Unit
 ): NfcReadingHelper {
+    // Estado persistente: el diálogo CAN y el código introducido.
     val showCanDialogState = rememberSaveable { mutableStateOf(false) }
     val canCodeState = rememberSaveable { mutableStateOf("") }
     val canCodeErrorState = rememberSaveable { mutableStateOf("") }
-    val nfcReadErrorState = rememberSaveable { mutableStateOf<String?>(null) }
+
+    // Estado efímero: si el proceso muere, NO se restaura una sesión NFC a
+    // medias (ReaderMode ya no estaría activo y la espera no tendría sentido).
+    val nfcReadErrorState = remember { mutableStateOf<NfcUiError?>(null) }
     val pendingNfcDataState = remember { mutableStateOf<NfcDniPersonData?>(null) }
-    val showNfcScanDialogState = rememberSaveable { mutableStateOf(false) }
-    val isReadingNfcState = rememberSaveable { mutableStateOf(false) }
-    val waitingForNfcTagState = rememberSaveable { mutableStateOf(false) }
-    val pendingCanForNfcState = rememberSaveable { mutableStateOf("") }
-    val pendingAttemptIdState = rememberSaveable { mutableStateOf("") }
-    val nfcScanStartedAtMillisState = rememberSaveable { mutableStateOf(0L) }
+    val showNfcScanDialogState = remember { mutableStateOf(false) }
+    val isReadingNfcState = remember { mutableStateOf(false) }
+    val waitingForNfcTagState = remember { mutableStateOf(false) }
+    val pendingCanForNfcState = remember { mutableStateOf("") }
+    val pendingAttemptIdState = remember { mutableStateOf("") }
+    val nfcScanStartedAtMillisState = remember { mutableStateOf(0L) }
     val scope = rememberCoroutineScope()
 
     val canInvalidMessage = stringResource(R.string.can_invalid_message)
-    val nfcMissingLibraryMessage = stringResource(R.string.nfc_missing_library_message)
-    val nfcReadErrorTitle = stringResource(R.string.nfc_read_error_title)
+    val nfcDisabledMessage = stringResource(R.string.nfc_disabled_message)
+    val nfcUnsupportedMessage = stringResource(R.string.nfc_unavailable_message)
+    val nfcEnableErrorMessage = stringResource(R.string.nfc_enable_error_message)
 
     val helper = remember {
         NfcReadingHelper(
@@ -220,26 +289,53 @@ fun rememberNfcReadingHelper(
             nfcScanStartedAtMillisState = nfcScanStartedAtMillisState,
             scope = scope,
             canInvalidMessage = canInvalidMessage,
-            nfcMissingLibraryMessage = nfcMissingLibraryMessage,
-            nfcReadErrorTitle = nfcReadErrorTitle,
+            nfcDisabledMessage = nfcDisabledMessage,
+            nfcUnsupportedMessage = nfcUnsupportedMessage,
+            nfcEnableErrorMessage = nfcEnableErrorMessage,
             onEnableNfcReader = onEnableNfcReader,
             onDisableNfcReader = onDisableNfcReader
         )
     }
 
-    LaunchedEffect(waitingForNfcTagState.value, pendingCanForNfcState.value, pendingAttemptIdState.value) {
+    // Espera suspendida del tag (sin polling): el repositorio entrega la
+    // detección de forma inmediata y este efecto aplica timeout.
+    LaunchedEffect(waitingForNfcTagState.value, pendingAttemptIdState.value) {
         if (!waitingForNfcTagState.value) return@LaunchedEffect
-        Log.i(NFC_LOG_TAG, "[${pendingAttemptIdState.value}] Esperando tag NFC nuevo para CAN válido desde ts=${nfcScanStartedAtMillisState.value}...")
-        while (waitingForNfcTagState.value) {
-            val debugInfo = NfcTagRepository.debugInfo()
-            val candidateTag = NfcTagRepository.getLatest()
-            if (candidateTag != null && debugInfo.capturedAtMillis >= nfcScanStartedAtMillisState.value) {
-                Log.i(NFC_LOG_TAG, "[${pendingAttemptIdState.value}] Tag fresco detectado uid=${debugInfo.uid} capturedAt=${debugInfo.capturedAtMillis}")
-                helper.startNfcRead(pendingAttemptIdState.value, pendingCanForNfcState.value, candidateTag)
-                break
+        val attemptId = pendingAttemptIdState.value
+        val startedAt = nfcScanStartedAtMillisState.value
+        Log.i(NFC_LOG_TAG, "[$attemptId] Esperando tag NFC nuevo para CAN válido desde ts=$startedAt...")
+
+        val captured = withTimeoutOrNull(NFC_WAIT_TIMEOUT_MS) {
+            while (true) {
+                val candidate = NfcTagRepository.nextTag()
+                if (candidate.capturedAtMillis >= startedAt) {
+                    Log.i(NFC_LOG_TAG, "[$attemptId] Tag fresco detectado capturedAt=${candidate.capturedAtMillis}")
+                    return@withTimeoutOrNull candidate
+                }
+                Log.w(
+                    NFC_LOG_TAG,
+                    "[$attemptId] Tag descartado (anterior al intento): capturedAt=${candidate.capturedAtMillis} startedAt=$startedAt"
+                )
             }
-            delay(300)
+            @Suppress("UNREACHABLE_CODE")
+            null
         }
+
+        if (captured == null) {
+            // Timeout: cerrar la espera y avisar. (Si el usuario canceló, el
+            // efecto ya se habría cancelado y no llegaríamos aquí.)
+            if (waitingForNfcTagState.value) {
+                Log.w(NFC_LOG_TAG, "[$attemptId] Timeout esperando tag NFC tras ${NFC_WAIT_TIMEOUT_MS}ms")
+                waitingForNfcTagState.value = false
+                showNfcScanDialogState.value = false
+                nfcReadErrorState.value = NfcUiError(R.string.nfc_no_tag_timeout_message)
+                onDisableNfcReader()
+            }
+            return@LaunchedEffect
+        }
+
+        if (!waitingForNfcTagState.value) return@LaunchedEffect
+        helper.startNfcRead(attemptId, pendingCanForNfcState.value, captured.tag)
     }
 
     LaunchedEffect(pendingNfcDataState.value) {
@@ -268,7 +364,9 @@ fun NfcReadingHelper.NfcDialogs() {
 
     var showCanScanner by rememberSaveable { mutableStateOf(false) }
 
-    if (showCanDialog) {
+    // Un solo diálogo a la vez: mientras la cámara está abierta, el AlertDialog
+    // del CAN no está compuesto (evita dos ventanas anidadas).
+    if (showCanDialog && !showCanScanner) {
         AccessibleAlertDialog(
             onDismissRequest = { cancelScan() },
             title = { Text(canDialogTitle) },
@@ -363,11 +461,13 @@ fun NfcReadingHelper.NfcDialogs() {
         )
     }
 
-    if (nfcReadError != null) {
+    val currentError = nfcReadError
+    if (currentError != null) {
+        val errorMessage = stringResource(currentError.messageRes)
         AccessibleAlertDialog(
             onDismissRequest = { clearError() },
             title = { Text(nfcReadErrorTitle) },
-            text = { Text(nfcReadError.orEmpty()) },
+            text = { Text(errorMessage) },
             confirmButton = {
                 TextButton(onClick = { retryScan() }) {
                     Text(acceptAction)

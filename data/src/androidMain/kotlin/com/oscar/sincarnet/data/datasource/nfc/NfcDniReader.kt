@@ -58,48 +58,60 @@ object NfcDniReader {
      * 6. Maneja fallback de DG13 para algunos campos
      * 7. Retorna [NfcDniPersonData] con todos los datos
      *
-     * **Errores**:
-     * - [CryptoCardException]: Traduce a "Error de tarjeta. Verifica CAN o estado del documento."
-     * - [GeneralSecurityException]: "Fallo de seguridad durante PACE."
-     * - [TagLostException]/[IOException]: "Se ha perdido la conexión con el DNIe. Mantén el documento inmóvil y reintenta."
-     * - [LinkageError]: "Error de dependencias de la librería NFC."
+     * **Errores** (todos como [NfcReadException] con motivo tipado):
+     * - [CryptoCardException]: [NfcReadFailure.CARD_REJECTED]
+     * - `SecurityException` (Tag caducado): [NfcReadFailure.TAG_OUT_OF_DATE]
+     * - [GeneralSecurityException]: [NfcReadFailure.PACE_SECURITY]
+     * - [TagLostException]/[IOException]: [NfcReadFailure.TAG_LOST]
+     * - [LinkageError]: [NfcReadFailure.MISSING_LIBRARY]
      *
      * @param can Card Access Number: 6 dígitos del DNI (necesarios para autenticación PACE)
      * @param tag Etiqueta NFC del dispositivo Android (obtenida del adaptador NFC)
-     * @return [Result<NfcDniPersonData>] con los datos extraídos o excepción
-     *
-     * @throws IllegalStateException Si faltan dependencias, PACE falla, o DG1 no se puede obtener
+     * @return [Result<NfcDniPersonData>] con los datos extraídos o [NfcReadException]
      */
     fun read(can: String, tag: Tag): Result<NfcDniPersonData> = runCatching {
         val startedAt = System.nanoTime()
         val uid = tag.id?.joinToString(":") { "%02X".format(it) }.orEmpty()
         val isoDep = runCatching { IsoDep.get(tag) }.getOrNull()
+        if (isoDep == null) {
+            throw NfcReadException(NfcReadFailure.ISO_DEP_UNAVAILABLE)
+        }
+        // Las propiedades de IsoDep pueden lanzar SecurityException si el Tag
+        // quedó obsoleto ("Tag is out of date"); nunca deben romper la lectura.
+        val isoDepConnected = runCatching { isoDep.isConnected }.getOrDefault(false)
+        val maxTransceive = runCatching { isoDep.maxTransceiveLength }.getOrDefault(-1)
         Log.i(
             TAG,
             "Inicio lectura NFC uid=$uid canLength=${can.length} thread=${Thread.currentThread().name} " +
-                "techs=${tag.techList.joinToString()} isoDepPresent=${isoDep != null} " +
-                "isoDepConnected=${isoDep?.isConnected} maxTransceive=${isoDep?.maxTransceiveLength}"
+                "techs=${tag.techList.joinToString()} isoDepPresent=true " +
+                "isoDepConnected=$isoDepConnected maxTransceive=$maxTransceive"
         )
 
-        ensureRequiredRuntimeDependencies()
-        registerDnieProviderIfAvailable()
+        try {
+            ensureRequiredRuntimeDependencies()
+            registerDnieProviderIfAvailable()
+        } catch (e: IllegalStateException) {
+            throw NfcReadException(NfcReadFailure.MISSING_LIBRARY, e)
+        }
 
         Log.d(TAG, "Clase MrtdKeyStoreImpl cargada")
         val ks = MrtdKeyStoreImpl(can, tag)
         Log.d(TAG, "Instancia MrtdKeyStoreImpl creada elapsedMs=${elapsedMs(startedAt)}")
 
         try {
-            Log.i(TAG, "Antes de engineLoad uid=$uid isoDepConnected=${isoDep?.isConnected} elapsedMs=${elapsedMs(startedAt)}")
+            val connected = runCatching { isoDep.isConnected }.getOrDefault(false)
+            Log.i(TAG, "Antes de engineLoad uid=$uid isoDepConnected=$connected elapsedMs=${elapsedMs(startedAt)}")
             ks.engineLoad(null as InputStream?, null)
             Log.i(TAG, "engineLoad ejecutado correctamente uid=$uid elapsedMs=${elapsedMs(startedAt)}")
         }
         catch (e: Exception) {
             val cause = e.cause ?: e
+            val connected = runCatching { isoDep.isConnected }.getOrDefault(false)
             Log.e(
                 TAG,
                 "engineLoad fallido uid=$uid elapsedMs=${elapsedMs(startedAt)} " +
                     "outer=${e.javaClass.name}: ${e.message} cause=${cause.javaClass.name}: ${cause.message} " +
-                    "isoDepConnected=${isoDep?.isConnected}",
+                    "isoDepConnected=$connected",
                 e
             )
             throw cause
@@ -110,7 +122,7 @@ object NfcDniReader {
         Log.d(TAG, "DG1 y DG13 obtenidos (objetos)")
 
         if (dg1 == null) {
-            throw IllegalStateException("No se pudo obtener DG1 tras engineLoad")
+            throw NfcReadException(NfcReadFailure.DOCUMENT_DATA_UNAVAILABLE)
         }
         if (dg13 == null) {
             Log.w(TAG, "DG13 no disponible; se continuará con campos opcionales vacíos")
@@ -181,28 +193,36 @@ object NfcDniReader {
     }.recoverCatching { error ->
         Log.e(
             TAG,
-            "Lectura NFC terminó con error type=open${error.javaClass.name} message=${error.message} " +
+            "Lectura NFC terminó con error type=${error.javaClass.name} message=${error.message} " +
                 "causeChain=${causeChain(error)}",
             error
         )
         when (error) {
+            // Ya clasificado: no re-mapear.
+            is NfcReadException -> throw error
+            // Tag obsoleto tras redescubrimiento: el más frecuente tras una
+            // instalación limpia (primer intento, arranque en frío).
+            is SecurityException -> {
+                Log.e(TAG, "Tag NFC obsoleto/caducado: ${error.message}", error)
+                throw NfcReadException(NfcReadFailure.TAG_OUT_OF_DATE, error)
+            }
             is CryptoCardException -> {
                 Log.e(TAG, "Error de tarjeta (CAN incorrecto o tarjeta bloqueada): ${error.message}", error)
-                throw IllegalStateException("Error de tarjeta. Verifica CAN o estado del documento.", error)
+                throw NfcReadException(NfcReadFailure.CARD_REJECTED, error)
             }
             is GeneralSecurityException -> {
                 Log.e(TAG, "Error de seguridad durante PACE: ${error.message}", error)
-                throw IllegalStateException("Fallo de seguridad durante PACE.", error)
+                throw NfcReadException(NfcReadFailure.PACE_SECURITY, error)
             }
             is TagLostException, is IOException -> {
                 Log.e(TAG, "Se ha perdido la conexión con el DNIe: ${error.message}", error)
-                throw IllegalStateException("Se ha perdido la conexión con el DNIe. Mantén el documento inmóvil y reintenta.", error)
+                throw NfcReadException(NfcReadFailure.TAG_LOST, error)
             }
             is LinkageError -> {
                 Log.e(TAG, "Error de dependencias/librería durante la lectura NFC: ${error.message}", error)
-                throw IllegalStateException("Error de dependencias de la librería NFC.", error)
+                throw NfcReadException(NfcReadFailure.MISSING_LIBRARY, error)
             }
-            else -> throw error
+            else -> throw NfcReadException(NfcReadFailure.UNKNOWN, error)
         }
     }
 
